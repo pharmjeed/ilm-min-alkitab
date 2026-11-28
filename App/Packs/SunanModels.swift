@@ -71,6 +71,9 @@ struct SunanState: Decodable, Identifiable {
     let counts: SunanStateCounts
     /// File of the chunk holding this state's items, e.g. "need-12-2.json".
     let chunk: String
+    /// The sunan a reader finds listed in the state: its cards. The «بمعناها» members are read inside their card,
+    /// so they are not counted (owner 2026-11-28; the website counts `counts.guide`, the same number).
+    var cards: Int { itemIds.count }
 }
 
 struct SunanRemedy: Decodable {

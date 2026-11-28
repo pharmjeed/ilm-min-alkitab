@@ -35,6 +35,8 @@ final class SunanRepo {
     func state(_ id: Int) -> SunanState? { statesById[id] }
     func needs(of d: SunanDomain) -> [SunanNeed] { d.needIds.compactMap { needsById[$0] } }
     func states(of n: SunanNeed) -> [SunanState] { n.stateIds.compactMap { statesById[$0] } }
+    /// The cards of a need's states (lib/sunan/view.ts needCards).
+    func cards(of n: SunanNeed) -> Int { n.stateIds.reduce(0) { $0 + (statesById[$1]?.cards ?? 0) } }
     /// The state of a «ابدأ بهذه» item, known from the index alone.
     func starState(fp: String) -> Int? { starStateByFp[fp] }
 

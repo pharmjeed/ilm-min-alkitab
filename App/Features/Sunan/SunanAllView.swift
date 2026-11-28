@@ -121,7 +121,7 @@ private struct StateRow: View {
             }
             .multilineTextAlignment(.leading)
             Spacer(minLength: 4)
-            Text("\(SunanText.count(state.counts.items, SunanText.sunan)) ←").font(AppFont.sans(12)).foregroundStyle(t.gold).fixedSize()
+            Text("\(SunanText.count(state.cards, SunanText.sunan)) ←").font(AppFont.sans(12)).foregroundStyle(t.gold).fixedSize()
         }
         .sunanRow(t)
     }

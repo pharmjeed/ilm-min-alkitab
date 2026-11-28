@@ -65,7 +65,7 @@ private struct NeedRowView: View {
             Text(need.title).font(AppFont.sans(16)).foregroundStyle(t.cream)
                 .multilineTextAlignment(.leading)
             Spacer(minLength: 4)
-            Text("\(SunanText.count(need.stateIds.count, SunanText.states)) · \(SunanText.count(need.counts.items, SunanText.sunan)) ←")
+            Text("\(SunanText.count(need.stateIds.count, SunanText.states)) · \(SunanText.count(SunanRepo.shared.cards(of: need), SunanText.sunan)) ←")
                 .font(AppFont.sans(12)).foregroundStyle(t.gold).fixedSize()
         }
         .sunanRow(t, avoid: avoid)
@@ -94,7 +94,7 @@ struct SunanNeedView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("\(domain.title) · \(need.avoid ? "ما تتجنّبه" : "ما تعمله")").font(AppFont.sans(14)).foregroundStyle(t.gold)
                         Text(need.title).font(AppFont.serif(30)).foregroundStyle(t.cream).lineSpacing(4)
-                        Text("\(SunanText.count(need.counts.items, SunanText.sunan)) في \(SunanText.count(states.count, SunanText.states)) — أيُّ حالٍ أقرب إلى ما تعيشه؟")
+                        Text("\(SunanText.count(SunanRepo.shared.cards(of: need), SunanText.sunan)) في \(SunanText.count(states.count, SunanText.states)) — أيُّ حالٍ أقرب إلى ما تعيشه؟")
                             .font(AppFont.sans(16)).foregroundStyle(t.cream.opacity(0.9)).lineSpacing(6)
                             .padding(.top, 8)
                         if let counterpart {
@@ -129,7 +129,7 @@ private struct StateRowView: View {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(state.title).font(AppFont.sans(16)).foregroundStyle(t.cream)
                 Spacer(minLength: 4)
-                Text("\(SunanText.count(state.counts.items, SunanText.sunan)) ←").font(AppFont.sans(12)).foregroundStyle(t.gold).fixedSize()
+                Text("\(SunanText.count(state.cards, SunanText.sunan)) ←").font(AppFont.sans(12)).foregroundStyle(t.gold).fixedSize()
             }
             if let summary = state.summary, !summary.isEmpty {
                 Text(summary).font(AppFont.sans(14)).foregroundStyle(t.muted).lineSpacing(6).lineLimit(2)
@@ -164,7 +164,7 @@ struct SunanStateView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(need.title).font(AppFont.sans(14)).foregroundStyle(t.gold)
                         Text(state.title).font(AppFont.serif(30)).foregroundStyle(t.cream).lineSpacing(4)
-                        Text("\(SunanText.count(state.counts.items, SunanText.sunan))، المختار منها أولًا:")
+                        Text("\(SunanText.count(state.cards, SunanText.sunan))، المختار منها أولًا:")
                             .font(AppFont.sans(16)).foregroundStyle(t.cream.opacity(0.9))
                             .padding(.top, 8)
                         if let remedyNeed {

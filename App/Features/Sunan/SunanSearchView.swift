@@ -87,7 +87,7 @@ private struct HitRow: View {
             }
             .multilineTextAlignment(.leading)
             Spacer(minLength: 4)
-            Text("\(SunanText.count(hit.state.counts.items, SunanText.sunan)) ←").font(AppFont.sans(12)).foregroundStyle(t.gold).fixedSize()
+            Text("\(SunanText.count(hit.state.cards, SunanText.sunan)) ←").font(AppFont.sans(12)).foregroundStyle(t.gold).fixedSize()
         }
         .sunanRow(t)
     }
