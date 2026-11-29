@@ -70,7 +70,7 @@ private func qawlIndex() async throws -> QawlIndexData { try await QawlStore.sha
 
 // MARK: - Parts (components/qawl/QawlParts.tsx)
 
-/// «النص كاملاً» verbatim; the saying itself (red in the workbook) in gold. Quran text between ﴿ ﴾.
+/// «النص كاملاً» verbatim; the saying itself (red in the workbook) in gold. Quran text between ﴿ ﴾, hadith between « » (owner 2026-11-29, as elsewhere in the app).
 struct QawlSayingText: View {
     @Environment(\.colorScheme) private var scheme
     let item: QawlItem
@@ -79,13 +79,13 @@ struct QawlSayingText: View {
         let t = Theme(scheme)
         let segs = item.text.map { QawlText.wordAlignedSegs($0) } ?? [.saying(item.say)]
         var all = AttributedString()
-        if item.isQuran { all += AttributedString("﴿") }
+        all += AttributedString(item.isQuran ? "﴿" : "«")
         for s in segs {
             var a = AttributedString(s.text)
             if s.isSaying { a.foregroundColor = t.gold }
             all += a
         }
-        if item.isQuran { all += AttributedString("﴾") }
+        all += AttributedString(item.isQuran ? "﴾" : "»")
         return Text(all)
             .font(AppFont.amiri(size))
             .foregroundStyle(t.cream)

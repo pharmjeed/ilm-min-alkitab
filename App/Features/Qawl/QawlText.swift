@@ -87,7 +87,7 @@ enum QawlText {
     }
 
     /// The saying as a card or the page title shows it: Quran between ﴿ ﴾.
-    static func shown(_ it: QawlItem) -> String { it.isQuran ? "﴿\(cardSaying(it))﴾" : it.say }
+    static func shown(_ it: QawlItem) -> String { it.isQuran ? "﴿\(cardSaying(it))﴾" : "«\(it.say)»" }
 
     /// A guide line is a heading when it is short and is not a bullet / numbered line (app/qawl/method/page.tsx).
     static func isHeading(_ t: String) -> Bool {
