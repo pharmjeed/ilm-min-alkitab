@@ -47,5 +47,6 @@ extension Crumb {
 }
 
 extension AppNav {
-    func open(_ route: QawlRoute) { open(dest: .q(route)) }
+    /// Not an `open(_:)` overload: `.state` / `.cat` would become ambiguous with the other sections' routes.
+    func openQawl(_ route: QawlRoute) { open(dest: .q(route)) }
 }

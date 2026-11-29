@@ -375,7 +375,7 @@ private struct QawlStateContent: View {
                 if !sunnah.isEmpty { group(t, "من السنة", sunnah, first: quran.count + 1) }
 
                 if let cat {
-                    SunanBackLink(text: "→ بقية الأحوال في «\(cat.title)»") { nav.open(.cat(cat.id)) }
+                    SunanBackLink(text: "→ بقية الأحوال في «\(cat.title)»") { nav.openQawl(.cat(cat.id)) }
                         .padding(.top, 32)
                 }
             }
@@ -473,7 +473,7 @@ private struct QawlSayingContent: View {
                         .padding(.top, 12)
                     }
 
-                    SunanBackLink(text: "→ بقية أقوال «\(state.title)»") { nav.open(.state(state.id)) }
+                    SunanBackLink(text: "→ بقية أقوال «\(state.title)»") { nav.openQawl(.state(state.id)) }
                         .padding(.top, 32)
                 }
                 .padding(16).padding(.bottom, 24)
