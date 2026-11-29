@@ -358,7 +358,7 @@ private struct QawlStateContent: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if let cat {
-                    CrumbsView(trail: [.qawlHome, Crumb(cat.title, .cat(cat.id))], current: state.title)
+                    CrumbsView(trail: [.qawlHome, Crumb.qawl(cat.title, .cat(cat.id))], current: state.title)
                         .padding(.bottom, 16)
                 }
                 VStack(alignment: .leading, spacing: 4) {
@@ -427,7 +427,7 @@ private struct QawlSayingContent: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     if let cat {
-                        CrumbsView(trail: [.qawlHome, Crumb(cat.title, .cat(cat.id)), Crumb(state.title, .state(state.id))],
+                        CrumbsView(trail: [.qawlHome, Crumb.qawl(cat.title, .cat(cat.id)), Crumb.qawl(state.title, .state(state.id))],
                                    current: "القول")
                             .padding(.bottom, 16)
                     }

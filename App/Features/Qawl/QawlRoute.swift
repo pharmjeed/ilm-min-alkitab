@@ -40,7 +40,8 @@ struct QawlLink<Label: View>: View {
 }
 
 extension Crumb {
-    init(_ label: String, _ route: QawlRoute) { self.init(label, dest: .q(route)) }
+    /// A page of the section (not an `init` overload: `.state` would become ambiguous with the sunan routes).
+    static func qawl(_ label: String, _ route: QawlRoute) -> Crumb { Crumb(label, dest: .q(route)) }
     /// Crumb of the section home («ماذا أقول؟» → /qawl).
     static var qawlHome: Crumb { Crumb(QawlText.title, dest: .qawl) }
 }
