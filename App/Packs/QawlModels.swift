@@ -105,6 +105,8 @@ struct QawlItem: Decodable, Identifiable {
     let when: String?
     /// «الثمرة (إن ذُكرت)»
     let fruit: String?
+    /// «لماذا يُقال»: one plain sentence on what the saying is for, from its own text
+    let why: String?
     /// «النص كاملاً (القول بالأحمر)»
     let text: [QawlSeg]?
     /// «المرجع»

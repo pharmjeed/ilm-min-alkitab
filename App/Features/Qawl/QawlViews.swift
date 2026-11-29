@@ -116,10 +116,14 @@ struct QawlFacts: View {
         let t = Theme(scheme)
         let when = item.when.flatMap { $0.isEmpty ? nil : $0 }
         let fruit = item.fruit.flatMap { $0.isEmpty ? nil : $0 }
-        if when != nil || fruit != nil {
+        let why = item.why.flatMap { $0.isEmpty ? nil : $0 }
+        // a forbidden saying («نهي عن قول») has a consequence, not a fruit (owner 2026-11-29)
+        let forbidden = item.kind?.hasPrefix("نهي") ?? false
+        if when != nil || fruit != nil || why != nil {
             VStack(alignment: .leading, spacing: 4) {
+                if let why { row(t, "لماذا يُقال:", why, t.cream.opacity(0.9)) }
                 if let when { row(t, "متى يُقال:", when, t.cream.opacity(0.9)) }
-                if let fruit { row(t, "ثمرته:", fruit, t.result) }
+                if let fruit { row(t, forbidden ? "عاقبته:" : "ثمرته:", fruit, forbidden ? t.neg : t.result) }
             }
             .padding(.top, 8)
         }
