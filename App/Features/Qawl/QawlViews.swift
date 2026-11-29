@@ -230,7 +230,9 @@ private struct QawlHomeContent: View {
                 .frame(maxWidth: .infinity)
                 .sunanHeader(t, padding: 22)
 
-                LazyVStack(spacing: 16) {
+                Text("بماذا تشعر؟ وما حالك؟").font(AppFont.serif(24)).foregroundStyle(t.cream)
+                    .padding(.top, 4)
+                LazyVStack(spacing: 12) {
                     ForEach(ix.cats) { c in
                         catBox(t, c)
                     }
@@ -240,34 +242,27 @@ private struct QawlHomeContent: View {
         }
     }
 
+    /// A main category only (owner 2026-11-29): its states open on the category screen.
     private func catBox(_ t: Theme, _ c: QawlCat) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            QawlLink(.cat(c.id)) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(c.title).font(AppFont.serif(24)).foregroundStyle(t.cream)
+        let cards = ix.states(of: c).reduce(0) { $0 + $1.counts.cards }
+        return QawlLink(.cat(c.id)) {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(c.title).font(AppFont.serif(24)).foregroundStyle(t.cream)
+                Rectangle().fill(t.line).frame(height: 1)
+                HStack(spacing: 8) {
+                    Text("\(QawlText.count(c.stateIds.count, Arabic.situations)) · \(QawlText.count(cards, QawlText.sayings))")
+                        .font(AppFont.sans(14)).foregroundStyle(t.gold)
                     Spacer(minLength: 4)
-                    Text(QawlText.count(c.stateIds.count, Arabic.situations)).font(AppFont.sans(12)).foregroundStyle(t.gold).fixedSize()
-                }
-                .contentShape(Rectangle())
-            }
-            Rectangle().fill(t.line).frame(height: 1).padding(.top, 12).padding(.bottom, 6)
-            ForEach(ix.states(of: c)) { s in
-                QawlLink(.state(s.id)) {
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        Text(s.title).font(AppFont.sans(16)).foregroundStyle(t.cream.opacity(0.9)).lineSpacing(5)
-                        Spacer(minLength: 4)
-                        Text(QawlText.count(s.counts.cards, QawlText.sayings)).font(AppFont.sans(12)).foregroundStyle(t.muted).fixedSize()
-                    }
-                    .padding(.vertical, 7)
-                    .contentShape(Rectangle())
+                    Text("افتح ←").font(AppFont.sans(14)).foregroundStyle(t.gold)
                 }
             }
+            .multilineTextAlignment(.leading)
+            .padding(.horizontal, 20).padding(.vertical, 18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(t.surface, in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(t.gold.opacity(0.35), lineWidth: 1))
+            .contentShape(Rectangle())
         }
-        .multilineTextAlignment(.leading)
-        .padding(.horizontal, 20).padding(.vertical, 18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(t.surface, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(t.gold.opacity(0.35), lineWidth: 1))
     }
 }
 
