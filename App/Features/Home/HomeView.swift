@@ -28,6 +28,10 @@ struct HomeView: View {
                                  // owner 2026-11-25: both cards in one colour (the gold of the names card)
                                  accent: t.gold, fill: t.surface, systemIcon: "book")
                 }
+                NavigationLink(value: HomeDestination.qawl) {
+                    TreasureCard(title: QawlText.title, line: QawlText.lead,
+                                 accent: t.gold, fill: t.surface, systemIcon: "text.bubble")
+                }
             }
             .padding(16)
         }
@@ -39,6 +43,8 @@ struct HomeView: View {
             case .sunan: SunanHomeView()
             case .n(let route): NamesRouteView(route: route)
             case .s(let route): SunanRouteView(route: route)
+            case .qawl: QawlHomeView()
+            case .q(let route): QawlRouteView(route: route)
             }
         }
     }
@@ -49,13 +55,17 @@ enum HomeDestination: Hashable {
     case names, sunan
     case n(NamesRoute)
     case s(SunanRoute)
+    /// «ماذا أقول؟» — downloaded on demand (`QawlStore`), not a bundled pack section
+    case qawl
+    case q(QawlRoute)
 }
 
 extension HomeDestination {
-    var section: PackSection {
+    var section: PackSection? {
         switch self {
         case .names, .n: return .names
         case .sunan, .s: return .sunan
+        case .qawl, .q: return nil
         }
     }
 }

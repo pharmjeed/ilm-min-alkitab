@@ -86,3 +86,11 @@
 70b-wallpaper|-onboarded YES -route wallpaper|8
 70c-sunnah-alarm|-onboarded YES -route sitemalarm|8
 71-listen|-onboarded YES -route listen|6
+80-qawl|-onboarded YES -route qawl|15
+80b-qawl-light|-onboarded YES -route qawl -appearance light|15
+81-qawl-cat|-onboarded YES -route qcat|15
+82-qawl-state|-onboarded YES -route qstate|20
+83-qawl-say|-onboarded YES -route qsay|20
+83b-qawl-say-more|-onboarded YES -route qsaymore|20
+84-qawl-sayq|-onboarded YES -route qsayq|20
+85-qawl-method|-onboarded YES -route qmethod|15

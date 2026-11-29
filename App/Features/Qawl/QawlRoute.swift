@@ -1,0 +1,50 @@
+import SwiftUI
+
+/// Pages of «ماذا أقول؟» — one per website route under `/qawl`. The section home `/qawl` itself is `HomeDestination.qawl`.
+/// Routes live only in memory (no deep links or saved items), so a saying always carries its state.
+enum QawlRoute: Hashable {
+    /// /qawl/<cat>
+    case cat(Int)
+    /// /qawl/<cat>/<state>
+    case state(Int)
+    /// /qawl/say/<fp>
+    case say(fp: String, stateId: Int)
+    /// /qawl/method
+    case method
+}
+
+struct QawlRouteView: View {
+    let route: QawlRoute
+    var body: some View {
+        switch route {
+        case .cat(let id): QawlCatView(catId: id)
+        case .state(let id): QawlStateView(stateId: id)
+        case .say(let fp, let stateId): QawlSayingView(fp: fp, stateId: stateId)
+        case .method: QawlMethodView()
+        }
+    }
+}
+
+/// `NavigationLink(value:)` to a page of the section.
+struct QawlLink<Label: View>: View {
+    let route: QawlRoute
+    let label: Label
+    init(_ route: QawlRoute, @ViewBuilder label: () -> Label) {
+        self.route = route
+        self.label = label()
+    }
+    var body: some View {
+        NavigationLink(value: HomeDestination.q(route)) { label }
+            .buttonStyle(.plain)
+    }
+}
+
+extension Crumb {
+    init(_ label: String, _ route: QawlRoute) { self.init(label, dest: .q(route)) }
+    /// Crumb of the section home («ماذا أقول؟» → /qawl).
+    static var qawlHome: Crumb { Crumb(QawlText.title, dest: .qawl) }
+}
+
+extension AppNav {
+    func open(_ route: QawlRoute) { open(dest: .q(route)) }
+}

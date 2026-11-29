@@ -241,6 +241,13 @@ enum Route {
         case "spairs": return [.sunan, .s(.pairs)]
         case "smethod": return [.sunan, .s(.method)]
         case "ssearch": return [.sunan, .s(.search(query: "رزق"))]
+        // «ماذا أقول؟» (ci/routes.txt `q…`) — downloaded from the platform on the simulator
+        case "qawl": return [.qawl]
+        case "qcat": return [.qawl, .q(.cat(1))]
+        case "qstate": return [.qawl, .q(.cat(1)), .q(.state(1))]
+        case "qsay", "qsaymore": return [.qawl, .q(.cat(1)), .q(.state(1)), .q(.say(fp: "6c5578020a7d", stateId: 1))]
+        case "qsayq": return [.qawl, .q(.cat(1)), .q(.state(3)), .q(.say(fp: "b828d8e91a7a", stateId: 3))]
+        case "qmethod": return [.qawl, .q(.method)]
         default: return arg.hasPrefix("namesintro") || arg.hasPrefix("bismintro") ? [.names] : []  // a journey over the names home
         }
     }
@@ -261,6 +268,8 @@ enum Route {
         sunanScrollPending = nil
         return a
     }
+    /// `qsaymore`: the saying page scrolled to «رواياته الأخرى بمعناه», every member open.
+    static var qawlOpenMembers: Bool { arg == "qsaymore" }
     static var sunanOpenFolds: Bool { ["sitemtext", "sitemqtext"].contains(arg) }
     /// `moreupdate`: «المزيد» at «المحتوى», then «تحقّق من التحديث» pressed; `morebottom`: at the version line;
     /// `moreabout`: «عن المنصة» open.
