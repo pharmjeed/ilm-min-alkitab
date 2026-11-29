@@ -128,8 +128,9 @@ enum Today {
             var seen = Set<String>()
             for (pi, p) in d.periods.enumerated() {
                 for t in p.times where keep(pi, t) {
-                    for it in t.items where it.star == true && !seen.contains(it.fp) {
-                        seen.insert(it.fp)
+                    // one sunnah = one «بمعناها» group: a group listed in two times is sent from the first only
+                    for it in t.items where it.star == true && !seen.contains(it.groupFp ?? it.fp) {
+                        seen.insert(it.groupFp ?? it.fp)
                         out.append(Sunnah(fp: it.fp, stateId: it.stateId, time: t.title, todo: it.todo, fruit: it.fruit,
                                           grade: it.grade, source: it.srcLabel))
                     }
@@ -172,6 +173,8 @@ enum Today {
         }
         struct Item: Decodable {
             let fp: String
+            /// The «بمعناها» representative's fp when this row opens a folded member (absent otherwise).
+            let groupFp: String?
             let stateId: Int
             let star: Bool?
             let todo: String
