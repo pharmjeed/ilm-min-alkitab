@@ -18,17 +18,20 @@ enum LiveToday {
         TodayActivityHook.done = { await LiveToday.end() }
     }
 
+    /// Marks a link opened from the card itself: opening it ends the card like «تمّت» (owner 2026-11-29).
+    static let fromCard = "?from=live"
+
     /// What the card shows: the day's sunnah with its result; the day's name when there is no sunnah.
     static func state(_ c: Today.Content, _ now: Date) -> TodayActivityAttributes.ContentState? {
         if let s = c.sunnah(now) {
             return TodayActivityAttributes.ContentState(header: "سنّة اليوم", title: s.todo, serif: false,
                                                         line: s.fruit.map { "← \($0)" }, green: true,
-                                                        link: Today.link(s).absoluteString)
+                                                        link: Today.link(s).absoluteString + fromCard)
         }
         if let n = c.name(now) {
             return TodayActivityAttributes.ContentState(header: "اسم اليوم", title: n.name, serif: true,
                                                         line: NotificationText.body(n.excerpt, max: 90), green: false,
-                                                        link: Today.link(n).absoluteString)
+                                                        link: Today.link(n).absoluteString + fromCard)
         }
         return nil
     }

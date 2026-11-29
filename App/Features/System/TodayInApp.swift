@@ -30,6 +30,9 @@ enum TodayControls {
 enum DeepLink {
     static func open(_ url: URL, _ nav: AppNav) {
         guard url.scheme == "ilm" else { return }
+        // opened from the day's card on the lock screen / Dynamic Island: the reader has seen it, so it ends
+        // as if «تمّت» were pressed, and does not come back today (owner 2026-11-29)
+        if url.query == "from=live" { Task { @MainActor in await LiveToday.finishToday() } }
         let parts = url.pathComponents.filter { $0 != "/" }
         switch url.host {
         case "name":
