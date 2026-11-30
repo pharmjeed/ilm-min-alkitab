@@ -28,11 +28,14 @@ jobs:
           grep -E "warning:" build.log | grep -v "/build/" | sort -u | head -40 || true
       - name: Screens
         run: bash ci/screens.sh
+      - name: Screens (iPad)
+        run: DEVICE=ipad ROUTES=ci/routes-ipad.txt OUT=shots-ipad bash ci/screens.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: screens
           path: |
             shots/
+            shots-ipad/
             build.log
           if-no-files-found: ignore

@@ -1,0 +1,19 @@
+00-splash|-onboarded YES -route splash|4
+01-onboarding|-onboarded NO
+02-home|-onboarded YES -route home
+03-names|-onboarded YES -route names
+04-sunan|-onboarded YES -route sunan
+05-saved|-onboarded YES -route saved
+06-more|-onboarded YES -route more
+12-name20|-onboarded YES -route name20
+16-allnames|-onboarded YES -route allnames
+32-sunan-state|-onboarded YES -route sstate
+33-sunan-item|-onboarded YES -route sitem
+71-listen|-onboarded YES -route listen|6
+80-qawl|-onboarded YES -route qawl|15
+82-qawl-state|-onboarded YES -route qstate|20
+60-widgets-name|-onboarded YES -route widgets
+L02-home|-onboarded YES -route home -landscape YES
+L03-names|-onboarded YES -route names -landscape YES
+L12-name20|-onboarded YES -route name20 -landscape YES
+L06-more|-onboarded YES -route more -landscape YES

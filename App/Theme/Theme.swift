@@ -153,3 +153,22 @@ enum Num {
         return f.string(from: NSNumber(value: n)) ?? String(n)
     }
 }
+
+extension View {
+    /// Wide screens (iPad): one centered column instead of edge-to-edge content. Applied once, at the root, so every
+    /// screen, bar and overlay inherits it; the strips on both sides keep the app's background. A no-op on iPhone.
+    func readableWidth(_ maxWidth: CGFloat = 760) -> some View {
+        modifier(ReadableWidth(maxWidth: maxWidth))
+    }
+}
+
+private struct ReadableWidth: ViewModifier {
+    let maxWidth: CGFloat
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: maxWidth)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Palette.bg(scheme).ignoresSafeArea())
+    }
+}

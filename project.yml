@@ -10,7 +10,7 @@ settings:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
-    TARGETED_DEVICE_FAMILY: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
     ENABLE_PREVIEWS: YES
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     GENERATE_INFOPLIST_FILE: NO
@@ -35,7 +35,7 @@ targets:
         PRODUCT_NAME: IlmMinAlKitab
         INFOPLIST_FILE: App/Info.plist
         CODE_SIGN_STYLE: Automatic
-        TARGETED_DEVICE_FAMILY: "1"   # iPhone only (the iOS preset would otherwise make it universal)
+        TARGETED_DEVICE_FAMILY: "1,2"   # universal: the same app on iPhone and iPad
         CODE_SIGN_ENTITLEMENTS: Config/IlmMinAlKitab.entitlements   # Sign in with Apple; the keychain group shared with the widgets
     dependencies:
       - target: IlmWidgets   # embedded in PlugIns
@@ -54,7 +54,9 @@ targets:
         NSAlarmKitUsageDescription: "ليرنّ منبّه السنّة في الوقت والأيام التي تختارها."   # «المنبّه» (owner 2026-11-27)
         UILaunchScreen:
           UIColorName: LaunchBackground
-        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]   # iPhone stays portrait
+        # iPad: all four orientations, and no UIRequiresFullScreen, so Split View / Slide Over work (the root column adapts to any width)
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIAppFonts:
           - thmanyahsans-Regular.otf
           - thmanyahsans-Medium.otf
@@ -92,7 +94,7 @@ targets:
         PRODUCT_NAME: IlmWidgets
         INFOPLIST_FILE: Widgets/Info.plist
         CODE_SIGN_STYLE: Automatic
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
     info:

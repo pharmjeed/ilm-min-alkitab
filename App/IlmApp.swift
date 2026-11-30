@@ -63,8 +63,16 @@ struct RootView: View {
                 .zIndex(1)
             }
         }
+        .readableWidth()   // iPad: a centered column
         .preferredColorScheme(Appearance.from(appearance).scheme)
-        .onAppear { Appearance.apply(Appearance.from(appearance)) }
+        .onAppear {
+            Appearance.apply(Appearance.from(appearance))
+            // CI only (`-landscape YES`): rotate the iPad simulator, which simctl cannot do
+            if Route.isCI, UserDefaults.standard.bool(forKey: "landscape"),
+               let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
+                scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeLeft))
+            }
+        }
         .onChange(of: appearance) { _, v in Appearance.apply(Appearance.from(v)) }
         .onChange(of: onboarded) { _, on in if on { ReminderScheduler.shared.reschedule() } }
         .onChange(of: phase, initial: true) { _, p in
