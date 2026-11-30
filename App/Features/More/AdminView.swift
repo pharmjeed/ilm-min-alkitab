@@ -156,7 +156,11 @@ extension HiddenSection {
     func destination(_ key: String, hint: Int?) -> [HomeDestination]? {
         switch self {
         case .names:
-            guard let id = key.split(separator: ":").first.flatMap({ Int($0) }) else { return nil }
+            let parts = key.split(separator: ":").compactMap { Int($0) }
+            if parts.count == 3 {   // "<nameId>:<surah>:<ayah>": that position itself
+                return [.names, .n(.position(name: parts[0], surah: parts[1], ayah: parts[2]))]
+            }
+            guard let id = parts.first else { return nil }
             return [.names, .n(.name(id, tab: .verses, focus: hint))]
         case .sunan:
             return [.sunan, .s(.item(fp: key, stateId: hint))]

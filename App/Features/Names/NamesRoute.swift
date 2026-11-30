@@ -12,6 +12,8 @@ enum NamesRoute: Hashable {
     case nameInSituation(name: Int, situation: Int)
     /// /names/<id>?tab=…#p<focus>
     case name(Int, tab: NameTab? = nil, focus: Int? = nil)
+    /// one position of a name alone (app only): the hidden lists open a hidden position on itself
+    case position(name: Int, surah: Int, ayah: Int)
     /// /names — with «الفئة» in the pack: the main categories (a search shows the matching names)
     case allNames(query: String = "")
     /// one main category of «كل الأسماء» and its names (app only)
@@ -40,6 +42,7 @@ struct NamesRouteView: View {
         case .situation(let id): SituationView(situationId: id)
         case .nameInSituation(let name, let situation): NameInSituationView(nameId: name, situationId: situation)
         case .name(let id, let tab, let focus): NamePageView(nameId: id, tab: tab, focus: focus)
+        case .position(let name, let surah, let ayah): NamePositionView(nameId: name, surah: surah, ayah: ayah)
         case .allNames(let query): AllNamesView(initialQuery: query)
         case .nameCategory(let title): NameCategoryView(title: title)
         case .nameGroup(let category, let group): NameGroupView(category: category, group: group)
