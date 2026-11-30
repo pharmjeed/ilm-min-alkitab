@@ -217,25 +217,26 @@ private struct QawlHomeContent: View {
         let st = ix.index.stats
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                // the screen title already says «ماذا أقول؟»: one lead line and the count (owner 2026-11-30: no repeats)
                 VStack(spacing: 6) {
-                    Text(QawlText.kicker).font(AppFont.sans(14)).foregroundStyle(t.gold)
-                    Text(QawlText.title).font(AppFont.serif(32)).foregroundStyle(t.cream)
                     Text(QawlText.lead).font(AppFont.sans(16)).foregroundStyle(t.cream.opacity(0.9)).lineSpacing(7)
-                        .padding(.top, 6)
-                    Text("\(QawlText.count(st.cards, QawlText.sayings)) (\(Num.fmt(st.quranCards)) من القرآن و\(Num.fmt(st.sunnahCards)) من السنة)، في \(QawlText.count(st.cats, SunanText.categories)) و\(QawlText.count(st.states, Arabic.situations)) — اختر ما تشعر به أو ما أنت فيه، تجد ما تقوله بنصّه ومرجعه.")
-                        .font(AppFont.sans(14)).foregroundStyle(t.muted).lineSpacing(6)
-                        .padding(.top, 4)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("\(QawlText.count(st.cards, QawlText.sayings)) في \(QawlText.count(st.cats, SunanText.categories))")
+                        .font(AppFont.sans(14)).foregroundStyle(t.muted)
                     QawlLink(.method) {
                         Text("كيف جُمعت هذه الأقوال وحدودها ←").font(AppFont.sans(14)).foregroundStyle(t.gold)
                     }
-                    .padding(.top, 8)
+                    .padding(.top, 6)
                 }
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
                 .sunanHeader(t, padding: 22)
 
-                Text("بماذا تشعر؟ وما حالك؟").font(AppFont.serif(24)).foregroundStyle(t.cream)
-                    .padding(.top, 4)
+                HStack(spacing: 0) {
+                    Text("بماذا تشعر؟ وما حالك؟").font(AppFont.serif(24)).foregroundStyle(t.cream)
+                    Spacer(minLength: 0)
+                }
+                .padding(.top, 4)
                 LazyVStack(spacing: 12) {
                     ForEach(ix.cats) { c in
                         catBox(t, c)
@@ -251,7 +252,12 @@ private struct QawlHomeContent: View {
         let cards = ix.states(of: c).reduce(0) { $0 + $1.counts.cards }
         return QawlLink(.cat(c.id)) {
             VStack(alignment: .leading, spacing: 12) {
-                Text(c.title).font(AppFont.serif(24)).foregroundStyle(t.cream)
+                // an HStack with a Spacer takes the screen's width; a bare long title inside a link would widen the page
+                HStack(spacing: 0) {
+                    Text(c.title).font(AppFont.serif(24)).foregroundStyle(t.cream).lineSpacing(4)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
                 Rectangle().fill(t.line).frame(height: 1)
                 HStack(spacing: 8) {
                     Text("\(QawlText.count(c.stateIds.count, Arabic.situations)) · \(QawlText.count(cards, QawlText.sayings))")
