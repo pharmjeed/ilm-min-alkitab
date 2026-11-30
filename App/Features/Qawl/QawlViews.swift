@@ -162,6 +162,7 @@ struct QawlCardView: View {
         }
         .multilineTextAlignment(.leading)
         .sunanRow(t, h: 16, v: 16)
+        .hiddenMark(HiddenStore.shared.isHidden(saying: item.fp))   // the super admin's mark
     }
 }
 
@@ -356,7 +357,7 @@ private struct QawlStateContent: View {
         let t = Theme(scheme)
         let state = data.state
         let cat = ix?.cat(state.catId)
-        let cards = data.cards.filter { !HiddenStore.shared.isHidden(saying: $0.fp) }   // hidden by the owner
+        let cards = data.cards.filter { !HiddenStore.shared.conceals(saying: $0.fp) }   // hidden by the owner
         let quran = cards.filter(\.isQuran)
         let sunnah = cards.filter { !$0.isQuran }
         let parts = [quran.isEmpty ? nil : "\(Num.fmt(quran.count)) من القرآن", sunnah.isEmpty ? nil : "\(Num.fmt(sunnah.count)) من السنة"]
@@ -407,13 +408,12 @@ private struct QawlStateContent: View {
 
 struct QawlSayingView: View {
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.dismiss) private var dismiss
     let fp: String
     let stateId: Int
     var body: some View {
         let t = Theme(scheme)
         Group {
-            if HiddenStore.shared.isHidden(saying: fp) {
+            if HiddenStore.shared.conceals(saying: fp) {
                 HiddenNotice()   // hidden from everyone by the owner
             } else {
                 QawlLoader(key: "say-\(fp)", load: { try await QawlStore.shared.saying(fp: fp, stateId: stateId) }) { v in
@@ -422,8 +422,6 @@ struct QawlSayingView: View {
             }
         }
         .sunanScreen(QawlText.title, t)
-        // hidden while open (the super admin's «إخفاء»): back to the list
-        .onChange(of: HiddenStore.shared.isHidden(saying: fp)) { was, now in if !was && now { dismiss() } }
     }
 }
 
@@ -438,7 +436,7 @@ private struct QawlSayingContent: View {
         let item = view.item
         let state = view.state
         let cat = ix?.cat(state.catId)
-        let members = view.members.filter { !HiddenStore.shared.isHidden(saying: $0.fp) }
+        let members = view.members.filter { !HiddenStore.shared.conceals(saying: $0.fp) }
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -447,8 +445,9 @@ private struct QawlSayingContent: View {
                                    current: "القول")
                             .padding(.bottom, 16)
                     }
+                    HiddenBanner(hidden: HiddenStore.shared.isHidden(saying: item.fp))
 
-                    if let rep = view.rep, !HiddenStore.shared.isHidden(saying: rep.fp) {
+                    if let rep = view.rep, !HiddenStore.shared.conceals(saying: rep.fp) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("هذه رواية من روايات قولٍ واحد جُمعت في بطاقة:").foregroundStyle(t.cream.opacity(0.9))
                             QawlLink(.say(fp: rep.fp, stateId: rep.stateId)) {
@@ -472,8 +471,8 @@ private struct QawlSayingContent: View {
                         QawlSayingText(item: item).padding(.top, 8)
                         QawlLegend().padding(.top, 6)
                         QawlSourceBlock(item: item)
-                        // super admin only: hide this saying from everyone (the page then goes back)
-                        HidePill(section: .qawl, key: item.fp, label: QawlText.shown(item)).padding(.top, 12)
+                        // super admin only: hide this saying from everyone, or show it again (he stays on the page)
+                        HidePill(section: .qawl, key: item.fp, label: QawlText.shown(item), hint: state.id).padding(.top, 12)
                     }
                     .multilineTextAlignment(.leading)
                     .sunanHeader(t, gold: true)
@@ -548,6 +547,7 @@ private struct QawlMemberRow: View {
             }
         }
         .sunanRow(t, border: open ? t.gold.opacity(0.5) : t.line, h: 16, v: 16)
+        .hiddenMark(HiddenStore.shared.isHidden(saying: item.fp))   // the super admin's mark
     }
 }
 

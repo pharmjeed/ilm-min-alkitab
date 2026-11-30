@@ -210,12 +210,13 @@ struct VerseCardView: View {
                 }
                 // super admin only: hide this position from everyone
                 HidePill(section: .names, key: HiddenSection.positionKey(name: nameId, surah: v.s, ayah: v.a),
-                         label: "\(nameLabel) — \(v.surah) \(v.s):\(ayahs)")
+                         label: "\(nameLabel) — \(v.surah) \(v.s):\(ayahs)", hint: v.i)
             }
             .padding(.top, 12)
         }
         .multilineTextAlignment(.leading)
         .siteCard(t, radius: 12, border: t.gold.opacity(0.35))
+        .hiddenMark(HiddenStore.shared.isHidden(name: nameId, surah: v.s, ayah: v.a))   // the super admin's mark
     }
 }
 

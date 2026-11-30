@@ -197,6 +197,7 @@ struct SunanItemCardView: View {
         }
         .multilineTextAlignment(.leading)
         .sunanRow(t, border: item.isStar ? t.gold.opacity(0.45) : t.line, h: 16, v: 16)
+        .hiddenMark(HiddenStore.shared.isHidden(sunnah: item.fp))   // the super admin's mark
     }
 }
 

@@ -163,7 +163,7 @@ struct SavedView: View {
 
     @ViewBuilder
     private func kindSection(_ t: Theme, _ title: String, _ all: [SavedKey]) -> some View {
-        let keys = all.filter { !HiddenStore.shared.isHidden($0) }   // hidden from everyone by the owner
+        let keys = all.filter { !HiddenStore.shared.conceals($0) }   // hidden from everyone by the owner
         if !keys.isEmpty {
             HStack(alignment: .firstTextBaseline) {
                 Text(title).font(AppFont.serif(22)).foregroundStyle(t.cream)
@@ -196,7 +196,7 @@ struct CollectionView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 if let c {
-                    let items = c.items.filter { !HiddenStore.shared.isHidden($0) }
+                    let items = c.items.filter { !HiddenStore.shared.conceals($0) }
                     if items.isEmpty {
                         VStack(spacing: 10) {
                             Image(systemName: "folder").font(.system(size: 32)).foregroundStyle(t.gold)
@@ -289,6 +289,7 @@ struct SavedItemRow: View {
         .padding(14)
         .background(t.surface, in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(t.line, lineWidth: 1))
+        .hiddenMark(HiddenStore.shared.isHidden(key))   // the super admin's mark
         .task(id: key) {
             guard case .sunnah(let fp) = key, loaded == nil,
                   let v = try? await SunanStore.shared.item(fp: fp) else { return }

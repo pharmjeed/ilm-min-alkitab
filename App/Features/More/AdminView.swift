@@ -3,42 +3,169 @@ import SwiftUI
 // «لوحة المدير العام» (owner 2026-11-30): the super admin hides any position, sunnah or saying from everyone,
 // and shows it again from here. Nobody else ever sees these controls.
 
-/// «إخفاء» with a confirmation — shown only to the super admin.
+/// «إخفاء» with a confirmation, or «إظهار» on an item already hidden — shown only to the super admin.
+/// The admin stays on the screen; the item keeps its place with a «مخفي عن الجميع» mark (owner 2026-11-30).
 struct HidePill: View {
     let section: HiddenSection
     let key: String
     /// Short human text for the admin list (the name + surah:ayah, or the sunnah / saying text).
     let label: String
-    var onHidden: (() -> Void)? = nil
+    /// Where to open the item from the lists of hidden items (a position's verse number, a saying's state).
+    var hint: Int? = nil
     @State private var confirm = false
     @State private var busy = false
     @State private var failed = false
+    @State private var failedText = ""
 
     var body: some View {
-        if HiddenStore.shared.isSuperAdmin {
-            Button { confirm = true } label: {
-                ActionPill {
-                    Label { Text(busy ? "جارٍ الإخفاء…" : "إخفاء") } icon: { Image(systemName: "eye.slash") }
+        let store = HiddenStore.shared
+        if store.isSuperAdmin {
+            let hidden = store.isHidden(section, key)
+            Button {
+                if hidden { Task { await change(false) } } else { confirm = true }
+            } label: {
+                ActionPill(on: hidden) {
+                    Label {
+                        Text(busy ? "…" : (hidden ? "إظهار" : "إخفاء"))
+                    } icon: {
+                        Image(systemName: hidden ? "eye" : "eye.slash")
+                    }
                 }
             }
             .buttonStyle(.plain)
             .disabled(busy)
             .confirmationDialog("إخفاء هذا عن الجميع؟", isPresented: $confirm, titleVisibility: .visible) {
-                Button("إخفاء", role: .destructive) {
-                    Task {
-                        busy = true
-                        let ok = await HiddenStore.shared.set(section, key: key, hidden: true, label: label)
-                        busy = false
-                        if ok { onHidden?() } else { failed = true }
-                    }
-                }
+                Button("إخفاء", role: .destructive) { Task { await change(true) } }
                 Button("إلغاء", role: .cancel) {}
             } message: {
-                Text("يختفي من الموقع والتطبيق عند الجميع، وتُظهره متى شئت من «لوحة المدير العام».")
+                Text("يختفي من الموقع والتطبيق عند الجميع، ويبقى عندك في مكانه وعليه علامة، وتُظهره متى شئت.")
             }
-            .alert("تعذّر الإخفاء. تحقّق من الاتصال وحاول مرة أخرى.", isPresented: $failed) {
+            .alert(failedText, isPresented: $failed) {
                 Button("حسنًا", role: .cancel) {}
             }
+        }
+    }
+
+    private func change(_ hide: Bool) async {
+        busy = true
+        let ok = await HiddenStore.shared.set(section, key: key, hidden: hide, label: label, hint: hint)
+        busy = false
+        if !ok {
+            failedText = hide ? "تعذّر الإخفاء. تحقّق من الاتصال وحاول مرة أخرى." : "تعذّر الإظهار. تحقّق من الاتصال وحاول مرة أخرى."
+            failed = true
+        }
+    }
+}
+
+/// The super admin's mark on a hidden item that stays in its place: a small «مخفي عن الجميع» strip above it,
+/// and the item itself faded. Nothing changes for anyone else (they never get the item).
+private struct HiddenMarkModifier: ViewModifier {
+    let hidden: Bool
+    func body(content: Content) -> some View {
+        if hidden && HiddenStore.shared.isSuperAdmin {
+            VStack(alignment: .leading, spacing: 6) {
+                HiddenBadge()
+                content.opacity(0.55)
+            }
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    /// Marks the item for the super admin when it is hidden from everyone.
+    func hiddenMark(_ hidden: Bool) -> some View { modifier(HiddenMarkModifier(hidden: hidden)) }
+}
+
+/// «مخفي عن الجميع» in the error colour, subtle.
+struct HiddenBadge: View {
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        let t = Theme(scheme)
+        Label {
+            Text("مخفي عن الجميع")
+        } icon: {
+            Image(systemName: "eye.slash")
+        }
+        .font(AppFont.sans(12, .medium))
+        .foregroundStyle(t.neg)
+        .padding(.horizontal, 10).padding(.vertical, 4)
+        .background(t.neg.opacity(0.1), in: Capsule())
+        .overlay(Capsule().stroke(t.neg.opacity(0.45), lineWidth: 1))
+    }
+}
+
+/// On a hidden item's own page, for the super admin: the mark and a line that nobody else sees it.
+struct HiddenBanner: View {
+    @Environment(\.colorScheme) private var scheme
+    let hidden: Bool
+    var body: some View {
+        if hidden && HiddenStore.shared.isSuperAdmin {
+            let t = Theme(scheme)
+            HStack(alignment: .center, spacing: 10) {
+                HiddenBadge()
+                Text("لا يراه غيرك، وتُظهره بزر «إظهار».")
+                    .font(AppFont.sans(13)).foregroundStyle(t.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .multilineTextAlignment(.leading)
+            .padding(.bottom, 12)
+        }
+    }
+}
+
+/// The top of a section's first screen, for the super admin only: «المخفيات (N)» → that section's hidden items.
+struct HiddenSectionEntry: View {
+    @Environment(\.colorScheme) private var scheme
+    let section: HiddenSection
+    var bottom: CGFloat = 0
+    var body: some View {
+        let store = HiddenStore.shared
+        if store.isSuperAdmin {
+            let t = Theme(scheme)
+            let n = store.count(section)
+            NavigationLink(value: HomeDestination.hidden(section)) {
+                HStack(spacing: 10) {
+                    Image(systemName: "eye.slash").foregroundStyle(n > 0 ? t.neg : t.muted)
+                    Text(n > 0 ? "المخفيات (\(Num.fmt(n)))" : "المخفيات: لا شيء مخفي")
+                        .font(AppFont.sans(15, .medium)).foregroundStyle(t.cream)
+                    Spacer(minLength: 0)
+                    Text("للمدير العام").font(AppFont.sans(12)).foregroundStyle(t.muted)
+                    Image(systemName: "chevron.left").font(.system(size: 12)).foregroundStyle(t.muted)
+                }
+                .padding(.horizontal, 14).frame(minHeight: 44)
+                .background(t.surface, in: RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(n > 0 ? t.neg.opacity(0.45) : t.line, lineWidth: 1))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.bottom, bottom)
+        }
+    }
+}
+
+extension HiddenSection {
+    /// Title of the section's list of hidden items.
+    var listTitle: String {
+        switch self {
+        case .names: return "المخفيات من مواضع الأسماء"
+        case .sunan: return "المخفيات من السنن"
+        case .qawl: return "المخفيات من «ماذا أقول؟»"
+        }
+    }
+
+    /// The page an item opens on, in «الرئيسية»; nil when it cannot be found from its key alone.
+    func destination(_ key: String, hint: Int?) -> [HomeDestination]? {
+        switch self {
+        case .names:
+            guard let id = key.split(separator: ":").first.flatMap({ Int($0) }) else { return nil }
+            return [.names, .n(.name(id, tab: .verses, focus: hint))]
+        case .sunan:
+            return [.sunan, .s(.item(fp: key, stateId: hint))]
+        case .qawl:
+            guard let hint else { return nil }
+            return [.qawl, .q(.say(fp: key, stateId: hint))]
         }
     }
 }
@@ -58,8 +185,11 @@ struct HiddenNotice: View {
 }
 
 /// «لوحة المدير العام»: what is hidden, with «إظهار» per row; and a way to the website's admin panel.
+/// With `only`, one section's list (opened from the top of that section, inside «الرئيسية»).
 struct AdminHiddenView: View {
     @Environment(\.colorScheme) private var scheme
+    @EnvironmentObject private var nav: AppNav
+    var only: HiddenSection? = nil
     @State private var items: [HiddenEntry]?
     @State private var failed = false
     @State private var showing: Set<String> = []
@@ -71,7 +201,7 @@ struct AdminHiddenView: View {
         let t = Theme(scheme)
         let store = HiddenStore.shared
         List {
-            if store.isSuperAdmin {
+            if store.isSuperAdmin && only == nil {
                 Section {
                     Text("ما تخفيه يختفي عن الجميع في الموقع والتطبيق، ولا تتغيّر الملفات نفسها. وتُظهره من هنا متى شئت.")
                         .font(AppFont.sans(15)).foregroundStyle(t.cream).lineSpacing(5)
@@ -84,7 +214,8 @@ struct AdminHiddenView: View {
                     }
                 }
                 .listRowBackground(t.surface)
-
+            }
+            if store.isSuperAdmin {
                 Section {
                     if let items {
                         if items.isEmpty {
@@ -112,7 +243,7 @@ struct AdminHiddenView: View {
         .font(AppFont.sans(17))
         .scrollContentBackground(.hidden)
         .background(t.bg.ignoresSafeArea())
-        .navigationTitle("لوحة المدير العام")
+        .navigationTitle(only?.listTitle ?? "لوحة المدير العام")
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await load() }
         .task { await load() }
@@ -122,15 +253,29 @@ struct AdminHiddenView: View {
     }
 
     private func row(_ t: Theme, _ e: HiddenEntry) -> some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(e.label?.isEmpty == false ? e.label! : e.key)
-                    .font(AppFont.sans(16)).foregroundStyle(t.cream)
-                    .lineLimit(3).multilineTextAlignment(.leading)
-                Text([e.section.label, e.date.map(Self.dateText)].compactMap { $0 }.joined(separator: " · "))
-                    .font(AppFont.sans(13)).foregroundStyle(t.gold)
+        let path = e.section.destination(e.key, hint: HiddenStore.shared.hint(e.section, e.key))
+        return HStack(alignment: .center, spacing: 12) {
+            Button {
+                guard let path else { return }
+                if only != nil, let last = path.last {
+                    nav.homePath.append(last)   // inside the section: on top of this list
+                } else {
+                    nav.openPath(path)          // from «المزيد»: in «الرئيسية»
+                }
+            } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(e.label?.isEmpty == false ? e.label! : e.key)
+                        .font(AppFont.sans(16)).foregroundStyle(t.cream)
+                        .lineLimit(3).multilineTextAlignment(.leading)
+                    Text([only == nil ? e.section.label : nil, e.date.map(Self.dateText), path == nil ? nil : "افتحه ←"]
+                        .compactMap { $0 }.joined(separator: " · "))
+                        .font(AppFont.sans(13)).foregroundStyle(t.gold)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .buttonStyle(.plain)
+            .disabled(path == nil)
             Button {
                 Task { await show(e) }
             } label: {
@@ -155,7 +300,7 @@ struct AdminHiddenView: View {
         if Account.shared.isSignedIn { await store.refreshRole() }
         guard store.isSuperAdmin else { return }
         if let list = await store.adminList() {
-            items = list
+            items = only.map { o in list.filter { $0.section == o } } ?? list
             failed = false
         } else if items == nil {
             failed = true

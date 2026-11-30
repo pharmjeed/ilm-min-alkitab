@@ -45,6 +45,7 @@ struct HomeView: View {
             case .s(let route): SunanRouteView(route: route)
             case .qawl: QawlHomeView()
             case .q(let route): QawlRouteView(route: route)
+            case .hidden(let section): AdminHiddenView(only: section)
             }
         }
     }
@@ -58,6 +59,8 @@ enum HomeDestination: Hashable {
     /// «ماذا أقول؟» — downloaded on demand (`QawlStore`), not a bundled pack section
     case qawl
     case q(QawlRoute)
+    /// A section's list of hidden items — the super admin only (owner 2026-11-30)
+    case hidden(HiddenSection)
 }
 
 extension HomeDestination {
@@ -65,7 +68,7 @@ extension HomeDestination {
         switch self {
         case .names, .n: return .names
         case .sunan, .s: return .sunan
-        case .qawl, .q: return nil
+        case .qawl, .q, .hidden: return nil
         }
     }
 }

@@ -38,8 +38,9 @@ struct HiddenEntry: Identifiable, Decodable, Hashable {
 
 /// Items the owner (super admin) hid from everyone, from the platform's public list `/api/app/v1/hidden`.
 /// Read at launch and whenever the app comes to the front; the last list is kept on the device so hidden
-/// items stay hidden offline. Hidden items are filtered for everyone, the super admin included
-/// (he shows them again from «لوحة المدير العام»). Counts in the packs are not rewritten.
+/// items stay hidden offline. Hidden items are filtered for everyone except the super admin, who keeps seeing
+/// them in place with a «مخفي عن الجميع» mark (owner 2026-11-30) and shows them again from the item itself,
+/// from each section's «المخفيات» list, or from «لوحة المدير العام». Counts in the packs are not rewritten.
 @MainActor @Observable
 final class HiddenStore {
     static let shared = HiddenStore()
@@ -53,6 +54,10 @@ final class HiddenStore {
     private(set) var isSuperAdmin = false
 
     private static let cacheKey = "hidden.cache.v1"
+    /// Where to open an item hidden from this device (the verse number of a position, the state of a saying):
+    /// the keys alone do not carry it. "<section>|<key>" → hint.
+    private(set) var hints: [String: Int] = [:]
+    private static let hintsKey = "hidden.hints.v1"
     private var loading = false
 
     private struct Lists: Codable {
@@ -65,6 +70,7 @@ final class HiddenStore {
         if let d = UserDefaults.standard.data(forKey: Self.cacheKey), let l = try? JSONDecoder().decode(Lists.self, from: d) {
             apply(l)
         }
+        if let h = UserDefaults.standard.dictionary(forKey: Self.hintsKey) as? [String: Int] { hints = h }
     }
 
     // MARK: lookups
@@ -81,6 +87,16 @@ final class HiddenStore {
         namesWithHidden.contains(name) && names.contains(HiddenSection.positionKey(name: name, surah: surah, ayah: ayah))
     }
 
+    func count(_ section: HiddenSection) -> Int {
+        switch section {
+        case .names: return names.count
+        case .sunan: return sunan.count
+        case .qawl: return qawl.count
+        }
+    }
+
+    func hint(_ section: HiddenSection, _ key: String) -> Int? { hints["\(section.rawValue)|\(key)"] }
+
     func isHidden(sunnah fp: String) -> Bool { sunan.contains(fp) }
     func isHidden(saying fp: String) -> Bool { qawl.contains(fp) }
 
@@ -92,6 +108,12 @@ final class HiddenStore {
         default: return false
         }
     }
+
+    // MARK: filtering — hidden from everyone but the super admin (he sees them in place, marked)
+
+    func conceals(sunnah fp: String) -> Bool { !isSuperAdmin && isHidden(sunnah: fp) }
+    func conceals(saying fp: String) -> Bool { !isSuperAdmin && isHidden(saying: fp) }
+    func conceals(_ k: SavedKey) -> Bool { !isSuperAdmin && isHidden(k) }
 
     // MARK: loading
 
@@ -134,7 +156,7 @@ final class HiddenStore {
     // MARK: admin
 
     /// Hides an item from everyone (or shows it again). The change shows at once on this device.
-    func set(_ section: HiddenSection, key: String, hidden: Bool, label: String?) async -> Bool {
+    func set(_ section: HiddenSection, key: String, hidden: Bool, label: String?, hint: Int? = nil) async -> Bool {
         guard isSuperAdmin, let token = await Account.shared.accessToken() else { return false }
         var req = URLRequest(url: Site.url("/api/app/v1/admin/hidden"))
         req.httpMethod = "POST"
@@ -158,6 +180,9 @@ final class HiddenStore {
         }
         apply(l)
         if let d = try? JSONEncoder().encode(l) { UserDefaults.standard.set(d, forKey: Self.cacheKey) }
+        let hk = "\(section.rawValue)|\(key)"
+        if hidden, let hint { hints[hk] = hint } else if !hidden { hints[hk] = nil }
+        UserDefaults.standard.set(hints, forKey: Self.hintsKey)
         await refresh(fresh: true)
         return true
     }
@@ -193,10 +218,11 @@ final class HiddenStore {
 
 extension NameDetail {
     /// The same detail without its hidden positions (numbering `i` / `of` kept as published).
+    /// The super admin keeps them (marked on their cards).
     @MainActor
     func withoutHiddenPositions() -> NameDetail {
         let store = HiddenStore.shared
-        guard store.namesWithHidden.contains(id) else { return self }
+        guard !store.isSuperAdmin, store.namesWithHidden.contains(id) else { return self }
         let kept = verses.filter { !store.isHidden(name: id, surah: $0.s, ayah: $0.a) }
         if kept.count == verses.count { return self }
         return NameDetail(id: id, name: name, compound: compound, meaning: meaning, teaches: teaches,
