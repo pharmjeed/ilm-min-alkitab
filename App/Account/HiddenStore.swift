@@ -1,0 +1,206 @@
+import Foundation
+import Observation
+
+/// The three kinds of item the super admin can hide from everyone (platform `lib/hidden/items.ts`).
+enum HiddenSection: String, Codable, CaseIterable {
+    case names, sunan, qawl
+
+    /// How the admin page names the kind.
+    var label: String {
+        switch self {
+        case .names: return "موضع اسم"
+        case .sunan: return "سنّة"
+        case .qawl: return "قول"
+        }
+    }
+
+    /// A Quran position of a name: "<nameId>:<surah>:<ayah>".
+    static func positionKey(name: Int, surah: Int, ayah: Int) -> String { "\(name):\(surah):\(ayah)" }
+}
+
+/// One row of the admin page's list.
+struct HiddenEntry: Identifiable, Decodable, Hashable {
+    let section: HiddenSection
+    let key: String
+    let label: String?
+    let created_at: String?
+    var id: String { "\(section.rawValue)|\(key)" }
+
+    var date: Date? {
+        guard let s = created_at else { return nil }
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let d = f.date(from: s) { return d }
+        f.formatOptions = [.withInternetDateTime]
+        return f.date(from: s)
+    }
+}
+
+/// Items the owner (super admin) hid from everyone, from the platform's public list `/api/app/v1/hidden`.
+/// Read at launch and whenever the app comes to the front; the last list is kept on the device so hidden
+/// items stay hidden offline. Hidden items are filtered for everyone, the super admin included
+/// (he shows them again from «لوحة المدير العام»). Counts in the packs are not rewritten.
+@MainActor @Observable
+final class HiddenStore {
+    static let shared = HiddenStore()
+
+    private(set) var names: Set<String> = []
+    private(set) var sunan: Set<String> = []
+    private(set) var qawl: Set<String> = []
+    /// Names that have at least one hidden position (so untouched names are passed through as they are).
+    private(set) var namesWithHidden: Set<Int> = []
+    /// From `/api/app/v1/me/role`; false when signed out. Admin controls show only when true.
+    private(set) var isSuperAdmin = false
+
+    private static let cacheKey = "hidden.cache.v1"
+    private var loading = false
+
+    private struct Lists: Codable {
+        var names: [String]
+        var sunan: [String]
+        var qawl: [String]
+    }
+
+    private init() {
+        if let d = UserDefaults.standard.data(forKey: Self.cacheKey), let l = try? JSONDecoder().decode(Lists.self, from: d) {
+            apply(l)
+        }
+    }
+
+    // MARK: lookups
+
+    func isHidden(_ section: HiddenSection, _ key: String) -> Bool {
+        switch section {
+        case .names: return names.contains(key)
+        case .sunan: return sunan.contains(key)
+        case .qawl: return qawl.contains(key)
+        }
+    }
+
+    func isHidden(name: Int, surah: Int, ayah: Int) -> Bool {
+        namesWithHidden.contains(name) && names.contains(HiddenSection.positionKey(name: name, surah: surah, ayah: ayah))
+    }
+
+    func isHidden(sunnah fp: String) -> Bool { sunan.contains(fp) }
+    func isHidden(saying fp: String) -> Bool { qawl.contains(fp) }
+
+    /// A saved item that points at a hidden position or sunnah.
+    func isHidden(_ k: SavedKey) -> Bool {
+        switch k {
+        case .position(let n, let s, let a): return isHidden(name: n, surah: s, ayah: a)
+        case .sunnah(let fp): return isHidden(sunnah: fp)
+        default: return false
+        }
+    }
+
+    // MARK: loading
+
+    /// Reads the public list. `fresh` bypasses the CDN's short cache (after the admin's own change).
+    func refresh(fresh: Bool = false) async {
+        if loading && !fresh { return }
+        loading = true
+        defer { loading = false }
+        var path = "/api/app/v1/hidden"
+        if fresh { path += "?t=\(Int(Date().timeIntervalSince1970))" }
+        var req = URLRequest(url: Site.url(path))
+        req.cachePolicy = .reloadIgnoringLocalCacheData
+        req.timeoutInterval = 20
+        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+              (resp as? HTTPURLResponse)?.statusCode == 200,
+              let l = try? JSONDecoder().decode(Lists.self, from: data) else { return }   // offline: keep the last list
+        apply(l)
+        if let d = try? JSONEncoder().encode(l) { UserDefaults.standard.set(d, forKey: Self.cacheKey) }
+    }
+
+    /// Asks the platform whether the signed-in account is the super admin.
+    func refreshRole() async {
+        guard let token = await Account.shared.accessToken() else { isSuperAdmin = false; return }
+        var req = URLRequest(url: Site.url("/api/app/v1/me/role"))
+        req.cachePolicy = .reloadIgnoringLocalCacheData
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        struct Role: Decodable { let superAdmin: Bool }
+        guard let (data, resp) = try? await URLSession.shared.data(for: req) else { return }   // offline: keep it
+        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        if code == 200, let r = try? JSONDecoder().decode(Role.self, from: data) {
+            isSuperAdmin = r.superAdmin
+        } else if code == 401 || code == 403 || code == 404 {
+            isSuperAdmin = false
+        }
+    }
+
+    /// Signed out: no admin controls.
+    func signedOut() { isSuperAdmin = false }
+
+    // MARK: admin
+
+    /// Hides an item from everyone (or shows it again). The change shows at once on this device.
+    func set(_ section: HiddenSection, key: String, hidden: Bool, label: String?) async -> Bool {
+        guard isSuperAdmin, let token = await Account.shared.accessToken() else { return false }
+        var req = URLRequest(url: Site.url("/api/app/v1/admin/hidden"))
+        req.httpMethod = "POST"
+        req.cachePolicy = .reloadIgnoringLocalCacheData
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        var body: [String: Any] = ["section": section.rawValue, "key": key, "hidden": hidden]
+        if let label, !label.isEmpty { body["label"] = String(label.prefix(300)) }
+        req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        guard let (_, resp) = try? await URLSession.shared.data(for: req),
+              (resp as? HTTPURLResponse)?.statusCode == 200 else { return false }
+        var l = Lists(names: Array(names), sunan: Array(sunan), qawl: Array(qawl))
+        func edit(_ a: inout [String]) {
+            a.removeAll { $0 == key }
+            if hidden { a.append(key) }
+        }
+        switch section {
+        case .names: edit(&l.names)
+        case .sunan: edit(&l.sunan)
+        case .qawl: edit(&l.qawl)
+        }
+        apply(l)
+        if let d = try? JSONEncoder().encode(l) { UserDefaults.standard.set(d, forKey: Self.cacheKey) }
+        await refresh(fresh: true)
+        return true
+    }
+
+    /// The admin page's list, newest first as the platform gives it; nil when it could not be read.
+    func adminList() async -> [HiddenEntry]? {
+        guard let token = await Account.shared.accessToken() else { return nil }
+        var req = URLRequest(url: Site.url("/api/app/v1/admin/hidden"))
+        req.cachePolicy = .reloadIgnoringLocalCacheData
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        struct Body: Decodable { let items: [Row] }
+        struct Row: Decodable {
+            let section: String
+            let key: String
+            let label: String?
+            let created_at: String?
+        }
+        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+              (resp as? HTTPURLResponse)?.statusCode == 200,
+              let b = try? JSONDecoder().decode(Body.self, from: data) else { return nil }
+        return b.items.compactMap { r in
+            HiddenSection(rawValue: r.section).map { HiddenEntry(section: $0, key: r.key, label: r.label, created_at: r.created_at) }
+        }
+    }
+
+    private func apply(_ l: Lists) {
+        names = Set(l.names)
+        sunan = Set(l.sunan)
+        qawl = Set(l.qawl)
+        namesWithHidden = Set(l.names.compactMap { k in k.split(separator: ":").first.flatMap { Int($0) } })
+    }
+}
+
+extension NameDetail {
+    /// The same detail without its hidden positions (numbering `i` / `of` kept as published).
+    @MainActor
+    func withoutHiddenPositions() -> NameDetail {
+        let store = HiddenStore.shared
+        guard store.namesWithHidden.contains(id) else { return self }
+        let kept = verses.filter { !store.isHidden(name: id, surah: $0.s, ayah: $0.a) }
+        if kept.count == verses.count { return self }
+        return NameDetail(id: id, name: name, compound: compound, meaning: meaning, teaches: teaches,
+                          whenRecall: whenRecall, whenPray: whenPray, summary: summary, verses: kept,
+                          hadiths: hadiths, sunnah: sunnah, situations: situations)
+    }
+}

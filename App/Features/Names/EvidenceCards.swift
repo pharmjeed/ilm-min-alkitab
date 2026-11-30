@@ -208,6 +208,9 @@ struct VerseCardView: View {
                 if let inside {
                     NamesLink(inside) { ActionPill { Text("داخل صفحة الاسم") } }
                 }
+                // super admin only: hide this position from everyone
+                HidePill(section: .names, key: HiddenSection.positionKey(name: nameId, surah: v.s, ayah: v.a),
+                         label: "\(nameLabel) — \(v.surah) \(v.s):\(ayahs)")
             }
             .padding(.top, 12)
         }

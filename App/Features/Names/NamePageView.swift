@@ -193,12 +193,14 @@ private struct NamePageContent: View {
     @ViewBuilder
     private func bigVerses(_ t: Theme) -> some View {
         let card = repo.card(detail.id)
-        let inSurah = detail.verses.filter { $0.s == surah }
+        // the surah shown may have lost its last position (hidden meanwhile): fall back to the first surah
+        let shownSurah = groups.contains { $0.no == surah } ? surah : (groups.first?.no ?? 0)
+        let inSurah = detail.verses.filter { $0.s == shownSurah }
         let nParts = max(1, Int((Double(inSurah.count) / Double(partSize)).rounded(.up)))
         let p = min(max(1, part), nParts)
         let shown = Array(inSurah[min((p - 1) * partSize, inSurah.count)..<min(p * partSize, inSurah.count)])
-        let current = groups.first { $0.no == surah }
-        let idx = groups.firstIndex { $0.no == surah } ?? 0
+        let current = groups.first { $0.no == shownSurah }
+        let idx = groups.firstIndex { $0.no == shownSurah } ?? 0
 
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 0) {

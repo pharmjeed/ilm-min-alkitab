@@ -76,6 +76,7 @@ struct RootView: View {
                 try? await Task.sleep(nanoseconds: 1_500_000_000) // after the first frame
                 await PackSync.shared.autoCheck()
             }
+            if !Route.isCI { Task { await HiddenStore.shared.refresh() } }   // what the owner hid from everyone
         }
     }
 }
@@ -126,7 +127,10 @@ struct MainTabView: View {
         }
         .task { probe = await ReminderProbe.runIfRequested() }
         .task {
-            if Account.shared.isSignedIn { await SavedStore.shared.reload() }
+            if Account.shared.isSignedIn {
+                await SavedStore.shared.reload()
+                await HiddenStore.shared.refreshRole()
+            }
             await WidgetShare.sync()   // the collection the home widget shows, as «محفوظاتي» has it now
         }
     }

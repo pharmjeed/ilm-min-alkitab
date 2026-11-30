@@ -344,7 +344,7 @@ struct NameDetailLoader<Inner: View>: View {
         let t = Theme(scheme)
         Group {
             if let detail {
-                content(detail)
+                content(detail.withoutHiddenPositions())   // positions the owner hid from everyone
             } else if failed {
                 Text("تعذّر تحميل هذا الاسم.").font(AppFont.sans(16)).foregroundStyle(t.muted)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

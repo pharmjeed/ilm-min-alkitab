@@ -193,6 +193,7 @@ final class Account {
         do {
             setSession(try await Self.tokenRequest(grant, body))
             await SavedStore.shared.reload()
+            await HiddenStore.shared.refreshRole()   // the super admin's controls
             return true
         } catch {
             errorText = failure
@@ -209,6 +210,7 @@ final class Account {
         session = nil
         Keychain.delete()
         SavedStore.shared.clear()
+        HiddenStore.shared.signedOut()
     }
 
     nonisolated private static func tokenRequest(_ grant: String, _ body: [String: String]) async throws -> AuthSession {
