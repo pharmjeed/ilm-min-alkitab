@@ -35,3 +35,6 @@ while IFS='|' read -r name args wait; do
   # shellcheck disable=SC2086
   shot "$name" "${wait:-${WAIT:-5}}" $args
 done < "$ROUTES"
+# crash reports of the app (if any), so a blank screenshot can be explained
+mkdir -p "$OUT/crashes"
+cp ~/Library/Logs/DiagnosticReports/*Ilm* "$OUT/crashes/" 2>/dev/null || true

@@ -67,10 +67,15 @@ struct RootView: View {
         .preferredColorScheme(Appearance.from(appearance).scheme)
         .onAppear {
             Appearance.apply(Appearance.from(appearance))
-            // CI only (`-landscape YES`): rotate the iPad simulator, which simctl cannot do
-            if Route.isCI, UserDefaults.standard.bool(forKey: "landscape"),
-               let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
-                scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeLeft))
+            // CI only (`-landscape YES`): rotate the iPad simulator, which simctl cannot do (retried: the scene may not be ready yet)
+            if Route.isCI, UserDefaults.standard.bool(forKey: "landscape") {
+                for delay in [0.3, 1.0, 2.0] {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
+                        scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscape)) { _ in }
+                        scene.windows.first?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+                    }
+                }
             }
         }
         .onChange(of: appearance) { _, v in Appearance.apply(Appearance.from(v)) }

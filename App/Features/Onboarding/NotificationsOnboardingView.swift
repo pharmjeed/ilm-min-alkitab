@@ -23,7 +23,8 @@ struct NotificationsOnboardingView: View {
             .offset(y: -20)
 
             if showPopup {
-                Color.black.opacity(0.55).ignoresSafeArea().transition(.opacity)
+                // wider than the iPad column, so the dimming covers the whole screen
+                Color.clear.background { Color.black.opacity(0.55).frame(width: 4000, height: 4000) }.ignoresSafeArea().transition(.opacity)
                 NotificationsPopup(onDone: onDone)
                     .padding(.horizontal, 16)
                     .transition(.scale(scale: 0.92).combined(with: .opacity))
