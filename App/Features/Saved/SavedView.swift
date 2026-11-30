@@ -162,7 +162,8 @@ struct SavedView: View {
     static let itemsForms = Arabic.CountForms(one: "عنصر واحد", two: "عنصران", few: "عناصر", many: "عنصرًا")
 
     @ViewBuilder
-    private func kindSection(_ t: Theme, _ title: String, _ keys: [SavedKey]) -> some View {
+    private func kindSection(_ t: Theme, _ title: String, _ all: [SavedKey]) -> some View {
+        let keys = all.filter { !HiddenStore.shared.isHidden($0) }   // hidden from everyone by the owner
         if !keys.isEmpty {
             HStack(alignment: .firstTextBaseline) {
                 Text(title).font(AppFont.serif(22)).foregroundStyle(t.cream)
@@ -195,7 +196,8 @@ struct CollectionView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 if let c {
-                    if c.items.isEmpty {
+                    let items = c.items.filter { !HiddenStore.shared.isHidden($0) }
+                    if items.isEmpty {
                         VStack(spacing: 10) {
                             Image(systemName: "folder").font(.system(size: 32)).foregroundStyle(t.gold)
                             Text("المجموعة فارغة").font(AppFont.serif(22)).foregroundStyle(t.cream)
@@ -205,7 +207,7 @@ struct CollectionView: View {
                         .frame(maxWidth: .infinity).padding(.top, 40)
                     } else {
                         LazyVStack(spacing: 8) {
-                            ForEach(c.items, id: \.self) { k in SavedItemRow(key: k, inCollection: c.id) }
+                            ForEach(items, id: \.self) { k in SavedItemRow(key: k, inCollection: c.id) }
                         }
                     }
                 }

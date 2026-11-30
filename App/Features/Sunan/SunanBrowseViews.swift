@@ -187,7 +187,7 @@ struct SunanStateView: View {
 
                     SunanLoader(key: "state-\(state.id)", load: { try await SunanStore.shared.stateItems(state.id) }) { items in
                         LazyVStack(spacing: 12) {
-                            ForEach(Array(SunanText.starFirst(items).enumerated()), id: \.element.id) { i, it in
+                            ForEach(Array(SunanText.starFirst(items).filter { !HiddenStore.shared.isHidden(sunnah: $0.fp) }.enumerated()), id: \.element.id) { i, it in
                                 SunanLink(.item(fp: it.fp, stateId: it.stateId)) { SunanItemCardView(item: it, n: i + 1) }
                             }
                         }

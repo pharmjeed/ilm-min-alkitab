@@ -209,7 +209,7 @@ private struct SunanDayTimeContent: View {
                     .sunanHeader(t, gold: true)
 
                     LazyVStack(spacing: 12) {
-                        ForEach(Array(time.items.enumerated()), id: \.offset) { i, it in
+                        ForEach(Array(time.items.filter { !HiddenStore.shared.isHidden(sunnah: $0.fp) }.enumerated()), id: \.offset) { i, it in
                             SunanDayCardView(item: it, n: i + 1)
                         }
                     }
@@ -612,7 +612,7 @@ private struct SunanDeedContent: View {
                     .sunanHeader(t, gold: !deed.sin, avoid: deed.sin)
 
                     LazyVStack(spacing: 12) {
-                        ForEach(Array(deed.items.enumerated()), id: \.offset) { i, it in
+                        ForEach(Array(deed.items.filter { !HiddenStore.shared.isHidden(sunnah: $0.fp) }.enumerated()), id: \.offset) { i, it in
                             SunanDeedCardView(item: it, sin: deed.sin, n: i + 1)
                         }
                     }

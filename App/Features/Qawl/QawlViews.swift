@@ -356,8 +356,9 @@ private struct QawlStateContent: View {
         let t = Theme(scheme)
         let state = data.state
         let cat = ix?.cat(state.catId)
-        let quran = data.cards.filter(\.isQuran)
-        let sunnah = data.cards.filter { !$0.isQuran }
+        let cards = data.cards.filter { !HiddenStore.shared.isHidden(saying: $0.fp) }   // hidden by the owner
+        let quran = cards.filter(\.isQuran)
+        let sunnah = cards.filter { !$0.isQuran }
         let parts = [quran.isEmpty ? nil : "\(Num.fmt(quran.count)) من القرآن", sunnah.isEmpty ? nil : "\(Num.fmt(sunnah.count)) من السنة"]
             .compactMap { $0 }
         ScrollView {
@@ -406,14 +407,23 @@ private struct QawlStateContent: View {
 
 struct QawlSayingView: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dismiss) private var dismiss
     let fp: String
     let stateId: Int
     var body: some View {
         let t = Theme(scheme)
-        QawlLoader(key: "say-\(fp)", load: { try await QawlStore.shared.saying(fp: fp, stateId: stateId) }) { v in
-            QawlSayingContent(view: v)
+        Group {
+            if HiddenStore.shared.isHidden(saying: fp) {
+                HiddenNotice()   // hidden from everyone by the owner
+            } else {
+                QawlLoader(key: "say-\(fp)", load: { try await QawlStore.shared.saying(fp: fp, stateId: stateId) }) { v in
+                    QawlSayingContent(view: v)
+                }
+            }
         }
         .sunanScreen(QawlText.title, t)
+        // hidden while open (the super admin's «إخفاء»): back to the list
+        .onChange(of: HiddenStore.shared.isHidden(saying: fp)) { was, now in if !was && now { dismiss() } }
     }
 }
 
@@ -428,6 +438,7 @@ private struct QawlSayingContent: View {
         let item = view.item
         let state = view.state
         let cat = ix?.cat(state.catId)
+        let members = view.members.filter { !HiddenStore.shared.isHidden(saying: $0.fp) }
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -437,7 +448,7 @@ private struct QawlSayingContent: View {
                             .padding(.bottom, 16)
                     }
 
-                    if let rep = view.rep {
+                    if let rep = view.rep, !HiddenStore.shared.isHidden(saying: rep.fp) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("هذه رواية من روايات قولٍ واحد جُمعت في بطاقة:").foregroundStyle(t.cream.opacity(0.9))
                             QawlLink(.say(fp: rep.fp, stateId: rep.stateId)) {
@@ -461,19 +472,21 @@ private struct QawlSayingContent: View {
                         QawlSayingText(item: item).padding(.top, 8)
                         QawlLegend().padding(.top, 6)
                         QawlSourceBlock(item: item)
+                        // super admin only: hide this saying from everyone (the page then goes back)
+                        HidePill(section: .qawl, key: item.fp, label: QawlText.shown(item)).padding(.top, 12)
                     }
                     .multilineTextAlignment(.leading)
                     .sunanHeader(t, gold: true)
 
-                    if !view.members.isEmpty {
-                        SunanHeading(text: "رواياته الأخرى بمعناه (\(Num.fmt(view.members.count)))", size: 22)
+                    if !members.isEmpty {
+                        SunanHeading(text: "رواياته الأخرى بمعناه (\(Num.fmt(members.count)))", size: 22)
                             .padding(.top, 32).id("members")
                         Text("القول نفسه في نصوص أخرى، وقد تذكر ثمرة أو مناسبة غير المذكورة أعلاه.")
                             .font(AppFont.sans(14)).foregroundStyle(t.muted).lineSpacing(6)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.top, 4)
                         LazyVStack(spacing: 12) {
-                            ForEach(view.members) { m in QawlMemberRow(item: m, open: Route.qawlOpenMembers) }
+                            ForEach(members) { m in QawlMemberRow(item: m, open: Route.qawlOpenMembers) }
                         }
                         .padding(.top, 12)
                     }
@@ -485,7 +498,7 @@ private struct QawlSayingContent: View {
             }
             .task {
                 ix = try? await QawlStore.shared.index()
-                guard Route.qawlOpenMembers, !view.members.isEmpty else { return }
+                guard Route.qawlOpenMembers, !members.isEmpty else { return }
                 try? await Task.sleep(nanoseconds: 700_000_000)
                 proxy.scrollTo("members", anchor: .top)
             }

@@ -45,6 +45,7 @@ struct MoreView: View {
                 if #available(iOS 26.0, *) { alarmsSection(t) }
                 controlsSection(t)
                 aboutSection(t)
+                if HiddenStore.shared.isSuperAdmin { adminSection(t) }   // the owner only
                 accountSection(t)
                 Section {
                     Text(versionLine).font(AppFont.sans(13)).foregroundStyle(t.muted)
@@ -176,6 +177,18 @@ struct MoreView: View {
             header("عن التطبيق", t)
         } footer: {
             footer("تصل ملاحظتك إلى صاحب المنصة مباشرة.", t)
+        }
+        .listRowBackground(t.surface)
+    }
+
+    /// «لوحة المدير العام» (owner 2026-11-30): shown only to the super admin.
+    private func adminSection(_ t: Theme) -> some View {
+        Section {
+            NavigationLink { AdminHiddenView() } label: { rowLabel(t, "eye.slash", "لوحة المدير العام") }
+        } header: {
+            header("المدير العام", t)
+        } footer: {
+            footer("المخفيات وإظهارها، ورابط لوحة المدير في الموقع.", t)
         }
         .listRowBackground(t.surface)
     }

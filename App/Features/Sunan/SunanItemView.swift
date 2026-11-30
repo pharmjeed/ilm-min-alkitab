@@ -3,15 +3,24 @@ import SwiftUI
 /// /sunan/item/<fp> — app/sunan/item/[fp]/page.tsx.
 struct SunanItemPageView: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dismiss) private var dismiss
     let fp: String
     let stateId: Int?
 
     var body: some View {
         let t = Theme(scheme)
-        SunanLoader(key: fp, load: { try await SunanStore.shared.item(fp: fp, stateHint: stateId) }) { view in
-            SunanItemContent(view: view)
+        Group {
+            if HiddenStore.shared.isHidden(sunnah: fp) {
+                HiddenNotice()   // hidden from everyone by the owner
+            } else {
+                SunanLoader(key: fp, load: { try await SunanStore.shared.item(fp: fp, stateHint: stateId) }) { view in
+                    SunanItemContent(view: view)
+                }
+            }
         }
         .sunanScreen(SunanText.title, t)
+        // hidden while open (the super admin's «إخفاء»): back to the list
+        .onChange(of: HiddenStore.shared.isHidden(sunnah: fp)) { was, now in if !was && now { dismiss() } }
     }
 }
 
@@ -27,6 +36,7 @@ private struct SunanItemContent: View {
         let state = view.state
         let need = repo.need(state.needId)
         let domain = need.flatMap { repo.domain($0.domainId) }
+        let members = view.members.filter { !HiddenStore.shared.isHidden(sunnah: $0.fp) }
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -41,10 +51,10 @@ private struct SunanItemContent: View {
 
                     textSection(t, item).id("text").padding(.top, 24)
 
-                    if !view.members.isEmpty {
+                    if !members.isEmpty {
                         SunanHeading(text: "بمعناها", size: 21).padding(.top, 32).id("more")
                         LazyVStack(spacing: 8) {
-                            ForEach(view.members) { m in
+                            ForEach(members) { m in
                                 SunanLink(.item(fp: m.fp, stateId: m.stateId)) {
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text(SunanText.easy(m.easy, t)).font(AppFont.sans(16)).lineSpacing(8)
@@ -100,7 +110,7 @@ private struct SunanItemContent: View {
                 ApplyBox(apply: apply, titled: true).padding(.top, 16)
             }
 
-            if let rep = view.rep {
+            if let rep = view.rep, !HiddenStore.shared.isHidden(sunnah: rep.fp) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("هذه السنّة بمعنى سنّةٍ مختارة:").foregroundStyle(t.muted)
                     SunanLink(.item(fp: rep.fp, stateId: rep.stateId)) {
@@ -119,6 +129,8 @@ private struct SunanItemContent: View {
                 // «المنبّه» (owner 2026-11-27): an alarm for this sunnah at the reader's time (iOS 26+)
                 AlarmPill(fp: item.fp, stateId: state.id, title: SunanText.easyParts(item.easy).cause)
                 ListenPill { await ListenPlayer.shared.startSunnah(fp: item.fp, stateId: state.id) }   // «مشغّل الصوت»
+                // super admin only: hide this sunnah from everyone (the page then goes back)
+                HidePill(section: .sunan, key: item.fp, label: SunanText.easyParts(item.easy).cause)
             }
             .padding(.top, 16)
         }

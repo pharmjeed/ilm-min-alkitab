@@ -33,7 +33,7 @@ enum WidgetShare {
             guard Account.shared.isSignedIn,
                   let col = SavedStore.shared.collections.first(where: { $0.id == v }) else { return WidgetSetup.Face() }
             var items: [WidgetChoice.Item] = []
-            for k in col.items {
+            for k in col.items where !HiddenStore.shared.isHidden(k) {   // the owner's hidden items
                 if let it = await item(k) { items.append(it) }
             }
             return items.isEmpty ? WidgetSetup.Face()

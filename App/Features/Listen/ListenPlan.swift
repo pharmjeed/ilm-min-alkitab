@@ -63,16 +63,18 @@ enum ListenPlan {
         case .names:
             guard let card = NamesRepo.shared.names[safe: unit],
                   let d = try? await NameDetails.shared.detail(card.id) else { return [] }
-            return nameTracks(d)
+            let visible = await MainActor.run { d.withoutHiddenPositions() }   // skip what the owner hid
+            return nameTracks(visible)
         case .sunan:
             guard let st = sunanStates[safe: unit],
                   let reps = try? await SunanStore.shared.stateItems(st.id) else { return [] }
+            let hidden = await MainActor.run { HiddenStore.shared.sunan }   // skip what the owner hid
             var out: [ListenTrack] = []
-            for rep in reps {
+            for rep in reps where !hidden.contains(rep.fp) {
                 out.append(sunnahTrack(rep, st))
                 // «بمعناها»: the sunan of the same meaning, after their representative
                 if let view = try? await SunanStore.shared.item(fp: rep.fp, stateHint: st.id) {
-                    for m in view.members { out.append(sunnahTrack(m, st)) }
+                    for m in view.members where !hidden.contains(m.fp) { out.append(sunnahTrack(m, st)) }
                 }
             }
             return out
