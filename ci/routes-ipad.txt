@@ -17,3 +17,4 @@ L02-home|-onboarded YES -route home -landscape YES
 L03-names|-onboarded YES -route names -landscape YES
 L12-name20|-onboarded YES -route name20 -landscape YES
 L06-more|-onboarded YES -route more -landscape YES
+L82-qawl-state|-onboarded YES -route qstate -landscape YES|20

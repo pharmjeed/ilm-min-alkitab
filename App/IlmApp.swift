@@ -63,7 +63,7 @@ struct RootView: View {
                 .zIndex(1)
             }
         }
-        .readableWidth()   // iPad: a centered column
+        .fullScreenBackground()   // iPad: the whole screen, no side bands
         .ciLandscapePreview()
         .preferredColorScheme(Appearance.from(appearance).scheme)
         .onAppear {
@@ -306,12 +306,18 @@ enum Route {
 }
 
 
-/// CI only (`-landscape YES`): the iPad simulator runs in windowed mode, where an app cannot rotate itself, so a
-/// landscape-sized (1194 x 834) copy of the app is drawn scaled down inside the portrait screen to check the wide layout.
+/// CI only (`-landscape YES`): the simulator runs in windowed mode, where an app cannot rotate itself, so a
+/// landscape-sized copy of the app (iPad 1194 x 834, iPhone 852 x 393) is drawn scaled down inside the portrait screen
+/// to check the wide layout. (Safe areas stay those of portrait, so this checks widths and heights, not the notch.)
 extension View {
     @ViewBuilder func ciLandscapePreview() -> some View {
         if Route.isCI, UserDefaults.standard.bool(forKey: "landscape") {
-            self.frame(width: 1194, height: 834).scaleEffect(0.69).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            let pad = UIDevice.current.userInterfaceIdiom == .pad
+            let w: CGFloat = pad ? 1194 : 852
+            let h: CGFloat = pad ? 834 : 393
+            let scale = UIScreen.main.bounds.width / w
+            self.frame(width: w, height: h).scaleEffect(scale)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         } else {
             self
         }

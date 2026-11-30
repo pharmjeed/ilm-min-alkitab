@@ -171,6 +171,7 @@ private struct WayCard: View {
 /// card, then the domains as a rail to swipe sideways, with dots under it.
 private struct DomainsEntry: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.horizontalSizeClass) private var hSize
     let domains: [SunanDomain]
     @State private var active: Int?
 
@@ -188,7 +189,7 @@ private struct DomainsEntry: View {
                     HStack(alignment: .top, spacing: 12) {
                         ForEach(domains) { d in
                             SunanLink(.domain(d.id)) { DomainCard(domain: d) }
-                                .containerRelativeFrame(.horizontal) { w, _ in min(320, w * 0.78) }
+                                .containerRelativeFrame(.horizontal) { w, _ in carouselCardWidth(w, regular: hSize == .regular) }
                                 .frame(maxHeight: .infinity)
                                 .id(d.id)
                         }

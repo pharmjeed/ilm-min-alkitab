@@ -221,6 +221,7 @@ struct FeelEntry: View {
 /// components/feel/FeelRail.tsx — swipe sideways, snaps to a card, dots show the position.
 private struct FeelRail: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.horizontalSizeClass) private var hSize
     let doors: [Door]
     @State private var active: Int?
 
@@ -231,7 +232,7 @@ private struct FeelRail: View {
                 HStack(alignment: .top, spacing: 12) {
                     ForEach(doors) { d in
                         NamesLink(.door(d.id)) { FeelCard(door: d) }
-                            .containerRelativeFrame(.horizontal) { w, _ in min(320, w * 0.78) }
+                            .containerRelativeFrame(.horizontal) { w, _ in carouselCardWidth(w, regular: hSize == .regular) }
                             .frame(maxHeight: .infinity)
                             .id(d.id)
                     }

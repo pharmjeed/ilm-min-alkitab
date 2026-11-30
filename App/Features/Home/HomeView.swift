@@ -17,6 +17,7 @@ struct HomeView: View {
                 }
                 .padding(.top, 4).padding(.bottom, 12)
 
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 16, alignment: .top)], spacing: 16) {
                 NavigationLink(value: HomeDestination.names) {
                     TreasureCard(title: "كنز الأسماء الحسنى",
                                  line: "اعرف أسماء الله، وافهمها، واعرف متى تدعوه بها.",
@@ -32,6 +33,7 @@ struct HomeView: View {
                     TreasureCard(title: QawlText.title, line: QawlText.lead,
                                  accent: t.gold, fill: t.surface, systemIcon: "text.bubble")
                 }
+                }   // grid: one column on iPhone, several on a wide iPad
             }
             .padding(16)
         }

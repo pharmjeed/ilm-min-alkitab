@@ -54,7 +54,7 @@ targets:
         NSAlarmKitUsageDescription: "ليرنّ منبّه السنّة في الوقت والأيام التي تختارها."   # «المنبّه» (owner 2026-11-27)
         UILaunchScreen:
           UIColorName: LaunchBackground
-        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]   # iPhone stays portrait
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]   # iPhone: portrait + both landscapes
         # iPad: all four orientations, and no UIRequiresFullScreen, so Split View / Slide Over work (the root column adapts to any width)
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIAppFonts:

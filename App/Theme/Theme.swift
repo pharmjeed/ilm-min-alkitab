@@ -155,20 +155,29 @@ enum Num {
 }
 
 extension View {
-    /// Wide screens (iPad): one centered column instead of edge-to-edge content. Applied once, at the root, so every
-    /// screen, bar and overlay inherits it; the strips on both sides keep the app's background. A no-op on iPhone.
-    func readableWidth(_ maxWidth: CGFloat = 760) -> some View {
-        ReadableWidthHost(maxWidth: maxWidth) { self }
+    /// Fills the whole screen (iPad landscape included) with the app's background, edge to edge under the safe areas.
+    /// No width cap at the root any more (owner 2026-11-30: the 760 pt column left dark bands on a real iPad).
+    /// Screens adapt to the width themselves (grids / wider carousels with `horizontalSizeClass == .regular`).
+    func fullScreenBackground() -> some View {
+        FullScreenHost { self }
+    }
+
+    /// An optional comfortable cap for a long text block only (never for a whole screen).
+    func readingColumn(_ maxWidth: CGFloat = 960) -> some View {
+        frame(maxWidth: maxWidth).frame(maxWidth: .infinity)
     }
 }
 
-private struct ReadableWidthHost<Inner: View>: View {
-    let maxWidth: CGFloat
+/// Width of a carousel card: ~78% of the screen on iPhone, three cards across on a wide screen.
+func carouselCardWidth(_ w: CGFloat, regular: Bool) -> CGFloat {
+    regular ? max(300, (w - 40 - 24) / 3) : min(320, w * 0.78)
+}
+
+private struct FullScreenHost<Inner: View>: View {
     @ViewBuilder let inner: () -> Inner
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         inner()
-            .frame(maxWidth: maxWidth)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Palette.bg(scheme).ignoresSafeArea())
     }

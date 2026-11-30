@@ -25,8 +25,14 @@ struct NotificationsOnboardingView: View {
             if showPopup {
                 // wider than the iPad column, so the dimming covers the whole screen
                 Color.clear.background { Color.black.opacity(0.55).frame(width: 4000, height: 4000) }.ignoresSafeArea().transition(.opacity)
-                NotificationsPopup(onDone: onDone)
-                    .padding(.horizontal, 16)
+                // scrolls when the screen is short (iPhone landscape); a comfortable width on wide screens
+                ScrollView {
+                    NotificationsPopup(onDone: onDone)
+                        .frame(maxWidth: 560)
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, 16).padding(.vertical, 12)
+                }
+                .scrollBounceBehavior(.basedOnSize)
                     .transition(.scale(scale: 0.92).combined(with: .opacity))
             }
         }
