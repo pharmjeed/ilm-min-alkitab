@@ -64,6 +64,11 @@ struct RootView: View {
             }
         }
         .readableWidth()   // iPad: a centered column
+        .overlay(alignment: .bottom) {   // CI only: why the iPad simulator did not rotate
+            if Route.isCI, let e = UserDefaults.standard.string(forKey: "ciRotateError") {
+                Text(e).font(.system(size: 14)).foregroundStyle(.red).padding(8).background(.black)
+            }
+        }
         .preferredColorScheme(Appearance.from(appearance).scheme)
         .onAppear {
             Appearance.apply(Appearance.from(appearance))
@@ -72,7 +77,7 @@ struct RootView: View {
                 for delay in [0.3, 1.0, 2.0] {
                     DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
                         guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
-                        scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscape)) { _ in }
+                        scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscape)) { e in UserDefaults.standard.set("\(e)", forKey: "ciRotateError") }
                         scene.windows.first?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
                     }
                 }

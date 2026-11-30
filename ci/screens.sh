@@ -18,6 +18,7 @@ xcrun simctl bootstatus "$UDID" -b
 xcrun simctl ui "$UDID" appearance dark
 xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 || true
 xcrun simctl install "$UDID" "$APP"
+plutil -p "$APP/Info.plist" | grep -i -A6 "Orientations" || true
 OUT=${OUT:-shots}
 ROUTES=${ROUTES:-ci/routes.txt}
 mkdir -p "$OUT"
