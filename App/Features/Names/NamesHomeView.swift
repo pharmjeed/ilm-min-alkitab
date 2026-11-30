@@ -16,6 +16,7 @@ struct NamesHomeView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
+                    HiddenSectionEntry(section: .names, bottom: 16)   // the super admin only
                     IntroInvite(seen: introSeen || NamesIntro.ciSeen, lead: Journey.husna.lead) {
                         introSeen = true
                         journey = .husna

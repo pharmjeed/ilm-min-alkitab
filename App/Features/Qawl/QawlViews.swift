@@ -218,6 +218,7 @@ private struct QawlHomeContent: View {
         let st = ix.index.stats
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                HiddenSectionEntry(section: .qawl)   // the super admin only
                 // the screen title already says «ماذا أقول؟»: one lead line and the count (owner 2026-11-30: no repeats)
                 VStack(spacing: 6) {
                     Text(QawlText.lead).font(AppFont.sans(16)).foregroundStyle(t.cream.opacity(0.9)).lineSpacing(7)

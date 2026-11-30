@@ -50,6 +50,7 @@ struct SunanHomeView: View {
             ScrollView {
                 if let ix = repo.index {
                     VStack(alignment: .leading, spacing: 0) {
+                        HiddenSectionEntry(section: .sunan, bottom: 16)   // the super admin only
                         // owner 2026-11-25: «تصفّح السنن» opens «كل السنن» (every sunnah classified, like «كل الأسماء»)
                         header(t, ix.stats) { nav.open(SunanRoute.all) }
 
