@@ -61,6 +61,7 @@ struct HidePill: View {
 /// and the item itself faded. Nothing changes for anyone else (they never get the item).
 private struct HiddenMarkModifier: ViewModifier {
     let hidden: Bool
+    @ViewBuilder
     func body(content: Content) -> some View {
         if hidden && HiddenStore.shared.isSuperAdmin {
             VStack(alignment: .leading, spacing: 6) {
