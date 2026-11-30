@@ -158,15 +158,16 @@ extension View {
     /// Wide screens (iPad): one centered column instead of edge-to-edge content. Applied once, at the root, so every
     /// screen, bar and overlay inherits it; the strips on both sides keep the app's background. A no-op on iPhone.
     func readableWidth(_ maxWidth: CGFloat = 760) -> some View {
-        modifier(ReadableWidth(maxWidth: maxWidth))
+        ReadableWidthHost(maxWidth: maxWidth) { self }
     }
 }
 
-private struct ReadableWidth: ViewModifier {
+private struct ReadableWidthHost<Inner: View>: View {
     let maxWidth: CGFloat
+    @ViewBuilder let inner: () -> Inner
     @Environment(\.colorScheme) private var scheme
-    func body(content: Content) -> some View {
-        content
+    var body: some View {
+        inner()
             .frame(maxWidth: maxWidth)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Palette.bg(scheme).ignoresSafeArea())
