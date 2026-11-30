@@ -59,24 +59,20 @@ struct HidePill: View {
 
 /// The super admin's mark on a hidden item that stays in its place: a small «مخفي عن الجميع» strip above it,
 /// and the item itself faded. Nothing changes for anyone else (they never get the item).
-private struct HiddenMarkModifier: ViewModifier {
-    let hidden: Bool
-    @ViewBuilder
-    func body(content: Content) -> some View {
+extension View {
+    /// Marks the item for the super admin when it is hidden from everyone (read in the caller's body,
+    /// so the mark follows the store).
+    @MainActor @ViewBuilder
+    func hiddenMark(_ hidden: Bool) -> some View {
         if hidden && HiddenStore.shared.isSuperAdmin {
             VStack(alignment: .leading, spacing: 6) {
                 HiddenBadge()
-                content.opacity(0.55)
+                self.opacity(0.55)
             }
         } else {
-            content
+            self
         }
     }
-}
-
-extension View {
-    /// Marks the item for the super admin when it is hidden from everyone.
-    func hiddenMark(_ hidden: Bool) -> some View { modifier(HiddenMarkModifier(hidden: hidden)) }
 }
 
 /// «مخفي عن الجميع» in the error colour, subtle.
