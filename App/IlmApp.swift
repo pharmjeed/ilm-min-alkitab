@@ -64,24 +64,10 @@ struct RootView: View {
             }
         }
         .readableWidth()   // iPad: a centered column
-        .overlay(alignment: .bottom) {   // CI only: why the iPad simulator did not rotate
-            if Route.isCI, let e = UserDefaults.standard.string(forKey: "ciRotateError") {
-                Text(e).font(.system(size: 14)).foregroundStyle(.red).padding(8).background(.black)
-            }
-        }
+        .ciLandscapePreview()
         .preferredColorScheme(Appearance.from(appearance).scheme)
         .onAppear {
             Appearance.apply(Appearance.from(appearance))
-            // CI only (`-landscape YES`): rotate the iPad simulator, which simctl cannot do (retried: the scene may not be ready yet)
-            if Route.isCI, UserDefaults.standard.bool(forKey: "landscape") {
-                for delay in [0.3, 1.0, 2.0] {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
-                        scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscape)) { e in UserDefaults.standard.set("\(e)", forKey: "ciRotateError") }
-                        scene.windows.first?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
-                    }
-                }
-            }
         }
         .onChange(of: appearance) { _, v in Appearance.apply(Appearance.from(v)) }
         .onChange(of: onboarded) { _, on in if on { ReminderScheduler.shared.reschedule() } }
@@ -316,5 +302,18 @@ enum Route {
         guard autoSaveSheetPending else { return false }
         autoSaveSheetPending = false
         return true
+    }
+}
+
+
+/// CI only (`-landscape YES`): the iPad simulator runs in windowed mode, where an app cannot rotate itself, so a
+/// landscape-sized (1194 x 834) copy of the app is drawn scaled down inside the portrait screen to check the wide layout.
+extension View {
+    @ViewBuilder func ciLandscapePreview() -> some View {
+        if Route.isCI, UserDefaults.standard.bool(forKey: "landscape") {
+            self.frame(width: 1194, height: 834).scaleEffect(0.69).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        } else {
+            self
+        }
     }
 }
