@@ -269,7 +269,7 @@ struct ShaytanHadithCard: View {
             }
             .padding(.bottom, 6)
             if let s = item.snippet, !s.isEmpty {
-                Text("«\(s)…»").font(AppFont.amiri(20)).foregroundStyle(t.cream).lineSpacing(10)
+                Text(verbatim: "«" + s + "…»").font(AppFont.amiri(20)).foregroundStyle(t.cream).lineSpacing(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 ShaytanSegText(segs: item.text, quran: false, size: 19, lineLimit: 4)

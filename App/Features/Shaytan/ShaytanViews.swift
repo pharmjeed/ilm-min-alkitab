@@ -228,13 +228,13 @@ private struct ShaytanItemContent: View {
                             .font(AppFont.serif(24)).foregroundStyle(t.cream).padding(.top, 6)
 
                         if quran, let p = item.prev, !p.isEmpty {
-                            Text("﴿\(p)﴾").font(AppFont.amiri(17)).foregroundStyle(t.muted).lineSpacing(8)
+                            Text(verbatim: "﴿" + p + "﴾").font(AppFont.amiri(17)).foregroundStyle(t.muted).lineSpacing(8)
                                 .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 12)
                         }
                         ShaytanSegText(segs: item.text, quran: quran, size: quran ? 25 : 21, anchor: "fulltext")
                             .padding(.top, 8)
                         if quran, let n = item.next, !n.isEmpty {
-                            Text("﴿\(n)﴾").font(AppFont.amiri(17)).foregroundStyle(t.muted).lineSpacing(8)
+                            Text(verbatim: "﴿" + n + "﴾").font(AppFont.amiri(17)).foregroundStyle(t.muted).lineSpacing(8)
                                 .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 4)
                         }
                         ShaytanLegend(appendix: item.isAppendix).padding(.top, 6)
@@ -244,7 +244,7 @@ private struct ShaytanItemContent: View {
                         if let s = item.snippet, !s.isEmpty {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("المقطع الشاهد").font(AppFont.sans(13)).foregroundStyle(t.muted)
-                                Text("«\(s)»").font(AppFont.amiri(19)).foregroundStyle(t.cream).lineSpacing(8)
+                                Text(verbatim: "«" + s + "»").font(AppFont.amiri(19)).foregroundStyle(t.cream).lineSpacing(8)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
                             .padding(.horizontal, 12).padding(.vertical, 8)
