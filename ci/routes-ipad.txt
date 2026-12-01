@@ -16,6 +16,11 @@
 87-qawl-all|-onboarded YES -route qall|15
 82-qawl-state|-onboarded YES -route qstate|20
 84c-qawl-say-long-mid|-onboarded YES -route qsaylong2|25
+90-shaytan|-onboarded YES -route shaytan|15
+90c-shaytan-families|-onboarded YES -route shfamilies|15
+92-shaytan-axis|-onboarded YES -route shaxis|20
+93-shaytan-item|-onboarded YES -route shitem|20
+93b-shaytan-itemh|-onboarded YES -route shitemh|20
 60-widgets-name|-onboarded YES -route widgets
 L02-home|-onboarded YES -route home -landscape YES
 L03-names|-onboarded YES -route names -landscape YES
@@ -23,3 +28,5 @@ L12-name20|-onboarded YES -route name20 -landscape YES
 L06-more|-onboarded YES -route more -landscape YES
 L80-qawl|-onboarded YES -route qawl -landscape YES|15
 L82-qawl-state|-onboarded YES -route qstate -landscape YES|20
+L90-shaytan|-onboarded YES -route shaytan -landscape YES|15
+L92-shaytan-axis|-onboarded YES -route shaxis -landscape YES|20

@@ -149,6 +149,7 @@ extension HiddenSection {
         case .names: return "المخفيات من مواضع الأسماء"
         case .sunan: return "المخفيات من السنن"
         case .qawl: return "المخفيات من «ماذا أقول؟»"
+        case .shaytan: return "المخفيات من «الشيطان (العدو الأوحد)»"
         }
     }
 
@@ -167,6 +168,8 @@ extension HiddenSection {
         case .qawl:
             guard let hint else { return nil }
             return [.qawl, .q(.say(fp: key, stateId: hint))]
+        case .shaytan:
+            return [.shaytan, .sh(.item(key))]
         }
     }
 }

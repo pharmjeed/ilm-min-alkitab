@@ -1,9 +1,9 @@
 import Foundation
 import Observation
 
-/// The three kinds of item the super admin can hide from everyone (platform `lib/hidden/items.ts`).
+/// The kinds of item the super admin can hide from everyone (platform `lib/hidden/items.ts`).
 enum HiddenSection: String, Codable, CaseIterable {
-    case names, sunan, qawl
+    case names, sunan, qawl, shaytan
 
     /// How the admin page names the kind.
     var label: String {
@@ -11,6 +11,7 @@ enum HiddenSection: String, Codable, CaseIterable {
         case .names: return "موضع اسم"
         case .sunan: return "سنّة"
         case .qawl: return "قول"
+        case .shaytan: return "آية أو حديث من «الشيطان»"
         }
     }
 
@@ -48,6 +49,7 @@ final class HiddenStore {
     private(set) var names: Set<String> = []
     private(set) var sunan: Set<String> = []
     private(set) var qawl: Set<String> = []
+    private(set) var shaytan: Set<String> = []
     /// Names that have at least one hidden position (so untouched names are passed through as they are).
     private(set) var namesWithHidden: Set<Int> = []
     /// From `/api/app/v1/me/role`; false when signed out. Admin controls show only when true.
@@ -64,6 +66,23 @@ final class HiddenStore {
         var names: [String]
         var sunan: [String]
         var qawl: [String]
+        /// Absent from lists saved before the section existed.
+        var shaytan: [String]
+
+        init(names: [String], sunan: [String], qawl: [String], shaytan: [String]) {
+            self.names = names
+            self.sunan = sunan
+            self.qawl = qawl
+            self.shaytan = shaytan
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            names = try c.decode([String].self, forKey: .names)
+            sunan = try c.decode([String].self, forKey: .sunan)
+            qawl = try c.decodeIfPresent([String].self, forKey: .qawl) ?? []
+            shaytan = try c.decodeIfPresent([String].self, forKey: .shaytan) ?? []
+        }
     }
 
     private init() {
@@ -80,6 +99,7 @@ final class HiddenStore {
         case .names: return names.contains(key)
         case .sunan: return sunan.contains(key)
         case .qawl: return qawl.contains(key)
+        case .shaytan: return shaytan.contains(key)
         }
     }
 
@@ -92,6 +112,7 @@ final class HiddenStore {
         case .names: return names.count
         case .sunan: return sunan.count
         case .qawl: return qawl.count
+        case .shaytan: return shaytan.count
         }
     }
 
@@ -99,6 +120,7 @@ final class HiddenStore {
 
     func isHidden(sunnah fp: String) -> Bool { sunan.contains(fp) }
     func isHidden(saying fp: String) -> Bool { qawl.contains(fp) }
+    func isHidden(shaytan fp: String) -> Bool { shaytan.contains(fp) }
 
     /// A saved item that points at a hidden position or sunnah.
     func isHidden(_ k: SavedKey) -> Bool {
@@ -113,6 +135,7 @@ final class HiddenStore {
 
     func conceals(sunnah fp: String) -> Bool { !isSuperAdmin && isHidden(sunnah: fp) }
     func conceals(saying fp: String) -> Bool { !isSuperAdmin && isHidden(saying: fp) }
+    func conceals(shaytan fp: String) -> Bool { !isSuperAdmin && isHidden(shaytan: fp) }
     func conceals(_ k: SavedKey) -> Bool { !isSuperAdmin && isHidden(k) }
 
     // MARK: loading
@@ -168,7 +191,7 @@ final class HiddenStore {
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
         guard let (_, resp) = try? await URLSession.shared.data(for: req),
               (resp as? HTTPURLResponse)?.statusCode == 200 else { return false }
-        var l = Lists(names: Array(names), sunan: Array(sunan), qawl: Array(qawl))
+        var l = Lists(names: Array(names), sunan: Array(sunan), qawl: Array(qawl), shaytan: Array(shaytan))
         func edit(_ a: inout [String]) {
             a.removeAll { $0 == key }
             if hidden { a.append(key) }
@@ -177,6 +200,7 @@ final class HiddenStore {
         case .names: edit(&l.names)
         case .sunan: edit(&l.sunan)
         case .qawl: edit(&l.qawl)
+        case .shaytan: edit(&l.shaytan)
         }
         apply(l)
         if let d = try? JSONEncoder().encode(l) { UserDefaults.standard.set(d, forKey: Self.cacheKey) }
@@ -212,6 +236,7 @@ final class HiddenStore {
         names = Set(l.names)
         sunan = Set(l.sunan)
         qawl = Set(l.qawl)
+        shaytan = Set(l.shaytan)
         namesWithHidden = Set(l.names.compactMap { k in k.split(separator: ":").first.flatMap { Int($0) } })
     }
 }

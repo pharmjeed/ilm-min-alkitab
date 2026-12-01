@@ -262,6 +262,25 @@ enum Route {
         case "qask2": return [.qawl, .q(.ask(question: "دخلت المسجد ولا أعرف ماذا أقول"))]
         case "qall": return [.qawl, .q(.all())]
         case "qallq": return [.qawl, .q(.all(query: "مسجد"))]
+        // «الشيطان (العدو الأوحد)» (ci/routes.txt `sh…`) — downloaded from the platform on the simulator
+        case "shaytan", "shfamilies", "shguard": return [.shaytan]
+        case "shfamily": return [.shaytan, .sh(.family(2))]
+        case "shaxis": return [.shaytan, .sh(.family(1)), .sh(.axis(1))]
+        case "shaxis3": return [.shaytan, .sh(.family(1)), .sh(.axis(3))]
+        case "shitem": return [.shaytan, .sh(.family(1)), .sh(.axis(1)), .sh(.item("q-2-34"))]
+        case "shitemh": return [.shaytan, .sh(.family(1)), .sh(.axis(3)), .sh(.item("h-311TtBtu"))]
+        case "shitemfacts", "shitemmerged": return [.shaytan, .sh(.axis(36)), .sh(.item("h-WeJn2KJa"))]
+        case "shitemlong": return [.shaytan, .sh(.axis(65)), .sh(.item("h-n97bkyvU"))]
+        case "shitemw": return [.shaytan, .sh(.axis(8)), .sh(.item("q-2-268"))]
+        case "shnames": return [.shaytan, .sh(.names)]
+        case "shsolomon": return [.shaytan, .sh(.solomon)]
+        case "shmethod": return [.shaytan, .sh(.method)]
+        case "shrefs": return [.shaytan, .sh(.refs)]
+        case "shref": return [.shaytan, .sh(.refs), .sh(.ref(3))]
+        case "shall": return [.shaytan, .sh(.all())]
+        case "shallq": return [.shaytan, .sh(.all(query: "الصلاة"))]
+        case "shask": return [.shaytan, .sh(.ask())]
+        case "shask2": return [.shaytan, .sh(.ask(question: "تأتيني وسوسة في الصلاة"))]
         default: return arg.hasPrefix("namesintro") || arg.hasPrefix("bismintro") ? [.names] : []  // a journey over the names home
         }
     }

@@ -33,6 +33,10 @@ struct HomeView: View {
                     TreasureCard(title: QawlText.title, line: QawlText.lead,
                                  accent: t.gold, fill: t.surface, systemIcon: "text.bubble")
                 }
+                NavigationLink(value: HomeDestination.shaytan) {
+                    TreasureCard(title: ShaytanText.title, line: ShaytanText.lead,
+                                 accent: t.gold, fill: t.surface, systemIcon: ShaytanText.icon)
+                }
                 }   // grid: one column on iPhone, several on a wide iPad
             }
             .padding(16)
@@ -47,6 +51,8 @@ struct HomeView: View {
             case .s(let route): SunanRouteView(route: route)
             case .qawl: QawlHomeView()
             case .q(let route): QawlRouteView(route: route)
+            case .shaytan: ShaytanHomeView()
+            case .sh(let route): ShaytanRouteView(route: route)
             case .hidden(let section): AdminHiddenView(only: section)
             }
         }
@@ -61,6 +67,9 @@ enum HomeDestination: Hashable {
     /// «ماذا أقول؟» — downloaded on demand (`QawlStore`), not a bundled pack section
     case qawl
     case q(QawlRoute)
+    /// «الشيطان (العدو الأوحد)» — downloaded on demand (`ShaytanStore`), like «ماذا أقول؟»
+    case shaytan
+    case sh(ShaytanRoute)
     /// A section's list of hidden items — the super admin only (owner 2026-11-30)
     case hidden(HiddenSection)
 }
@@ -70,7 +79,7 @@ extension HomeDestination {
         switch self {
         case .names, .n: return .names
         case .sunan, .s: return .sunan
-        case .qawl, .q, .hidden: return nil
+        case .qawl, .q, .shaytan, .sh, .hidden: return nil
         }
     }
 }
