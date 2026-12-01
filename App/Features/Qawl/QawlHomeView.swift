@@ -30,11 +30,12 @@ private struct QawlHomeContent: View {
         let t = Theme(scheme)
         let feel = ix.cats.filter { !QawlText.isTopic($0.title) }
         let topics = ix.cats.filter { QawlText.isTopic($0.title) }
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HiddenSectionEntry(section: .qawl, bottom: 16)   // the super admin only
                 QawlHero(stats: ix.index.stats)
-                QawlFeelEntry(ix: ix, feel: feel, topics: topics).padding(.top, 24)
+                QawlFeelEntry(ix: ix, feel: feel, topics: topics).padding(.top, 24).id("feel")
                 QawlLink(.method) {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(alignment: .firstTextBaseline) {
@@ -53,6 +54,13 @@ private struct QawlHomeContent: View {
             .padding(16).padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.immediately)
+        .task {
+            // CI `qawlfeel`: the home at «بماذا تشعر الآن؟»
+            guard Route.arg == "qawlfeel" else { return }
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            proxy.scrollTo("feel", anchor: .top)
+        }
+        }
     }
 }
 
@@ -221,7 +229,7 @@ private struct QawlCatCard: View {
                     .buttonStyle(.plain)
                 }
                 if more > 0 {
-                    Text("و\(Num.fmt(more)) غيرها").font(AppFont.sans(13)).foregroundStyle(t.muted)
+                    Text("+\(Num.fmt(more))").font(AppFont.sans(13)).foregroundStyle(t.muted)
                         .padding(.vertical, 4)
                 }
             }

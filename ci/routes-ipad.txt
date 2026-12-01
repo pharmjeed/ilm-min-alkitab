@@ -11,6 +11,7 @@
 33-sunan-item|-onboarded YES -route sitem
 71-listen|-onboarded YES -route listen|6
 80-qawl|-onboarded YES -route qawl|15
+80c-qawl-feel|-onboarded YES -route qawlfeel|15
 86b-qawl-ask-answer|-onboarded YES -route qask2|25
 87-qawl-all|-onboarded YES -route qall|15
 82-qawl-state|-onboarded YES -route qstate|20

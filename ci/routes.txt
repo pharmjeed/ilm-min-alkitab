@@ -87,6 +87,7 @@
 70c-sunnah-alarm|-onboarded YES -route sitemalarm|8
 71-listen|-onboarded YES -route listen|6
 80-qawl|-onboarded YES -route qawl|15
+80c-qawl-feel|-onboarded YES -route qawlfeel|15
 80b-qawl-light|-onboarded YES -route qawl -appearance light|15
 81-qawl-cat|-onboarded YES -route qcat|15
 82-qawl-state|-onboarded YES -route qstate|20

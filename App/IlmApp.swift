@@ -250,7 +250,7 @@ enum Route {
         case "smethod": return [.sunan, .s(.method)]
         case "ssearch": return [.sunan, .s(.search(query: "رزق"))]
         // «ماذا أقول؟» (ci/routes.txt `q…`) — downloaded from the platform on the simulator
-        case "qawl": return [.qawl]
+        case "qawl", "qawlfeel": return [.qawl]
         case "qcat": return [.qawl, .q(.cat(1))]
         case "qstate": return [.qawl, .q(.cat(1)), .q(.state(1))]
         case "qsay", "qsaymore": return [.qawl, .q(.cat(1)), .q(.state(1)), .q(.say(fp: "6c5578020a7d", stateId: 1))]
