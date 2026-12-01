@@ -154,7 +154,9 @@ enum QawlAsk {
             guard status < 400, let matches = body?.matches else { return (local(question, ix), nil) }
             // the downloaded index must know the state (a newer server version may have states this copy lacks)
             guard let ix else { return (matches, nil) }
-            return (matches.filter { ix.state($0.stateId) != nil }, nil)
+            let known = matches.filter { ix.state($0.stateId) != nil }
+            // nothing pointed at: the section's own word match still gets a say (it needs shared words with a state title)
+            return (known.isEmpty ? local(question, ix) : known, nil)
         } catch {
             // offline or unreachable: no technical error — the section's own word match stands in
             return (local(question, ix), nil)
