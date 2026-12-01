@@ -15,6 +15,7 @@
 86b-qawl-ask-answer|-onboarded YES -route qask2|25
 87-qawl-all|-onboarded YES -route qall|15
 82-qawl-state|-onboarded YES -route qstate|20
+84c-qawl-say-long-mid|-onboarded YES -route qsaylong2|25
 60-widgets-name|-onboarded YES -route widgets
 L02-home|-onboarded YES -route home -landscape YES
 L03-names|-onboarded YES -route names -landscape YES

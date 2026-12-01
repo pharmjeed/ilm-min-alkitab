@@ -169,7 +169,7 @@ private struct MacroCard: View {
                 .padding(.top, 12)
             }
             if let h = m.hadithText, !h.isEmpty {
-                Text(h).font(AppFont.amiri(18.5)).foregroundStyle(t.cream).lineSpacing(10)
+                LongTextView(h, spacing: 10).font(AppFont.amiri(18.5)).foregroundStyle(t.cream).lineSpacing(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .textSelection(.enabled)
                     .padding(.top, 12)

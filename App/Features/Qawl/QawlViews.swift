@@ -75,6 +75,7 @@ struct QawlSayingText: View {
     @Environment(\.colorScheme) private var scheme
     let item: QawlItem
     var size: CGFloat = 20
+    var anchor: String? = nil
     var body: some View {
         let t = Theme(scheme)
         let segs = item.text.map { QawlText.wordAlignedSegs($0) } ?? [.saying(item.say)]
@@ -86,7 +87,7 @@ struct QawlSayingText: View {
             all += a
         }
         all += AttributedString(item.isQuran ? "﴾" : "»")
-        return Text(all)
+        return LongTextView(all, spacing: size * 0.55, anchor: anchor)
             .font(AppFont.amiri(size))
             .foregroundStyle(t.cream)
             .lineSpacing(size * 0.55)
@@ -390,7 +391,7 @@ private struct QawlSayingContent: View {
                         QawlFacts(item: item, size: 15)
 
                         SunanHeading(text: item.isQuran ? "الآية" : "نص الحديث", size: 21).padding(.top, 24)
-                        QawlSayingText(item: item).padding(.top, 8)
+                        QawlSayingText(item: item, anchor: "fulltext").padding(.top, 8)
                         QawlLegend().padding(.top, 6)
                         QawlSourceBlock(item: item)
                         // super admin only: hide this saying from everyone, or show it again (he stays on the page)
@@ -419,6 +420,10 @@ private struct QawlSayingContent: View {
             }
             .task {
                 ix = try? await QawlStore.shared.index()
+                if Route.qawlScrollIntoText {
+                    try? await Task.sleep(nanoseconds: 700_000_000)
+                    proxy.scrollTo("fulltext-8", anchor: .top)
+                }
                 guard Route.qawlOpenMembers, !members.isEmpty else { return }
                 try? await Task.sleep(nanoseconds: 700_000_000)
                 proxy.scrollTo("members", anchor: .top)

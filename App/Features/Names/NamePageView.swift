@@ -280,7 +280,7 @@ private struct NameHero: View {
                 .font(AppFont.sans(14)).foregroundStyle(t.gold)
             Text(detail.name).font(AppFont.serif(40)).foregroundStyle(t.cream).padding(.top, 8)
             if !detail.meaning.isEmpty {
-                Text(Arabic.rich(detail.meaning, size: 19))
+                LongTextView(Arabic.rich(detail.meaning, size: 19), spacing: 8)
                     .font(AppFont.sans(19)).foregroundStyle(t.cream.opacity(0.9)).lineSpacing(8)
                     .padding(.top, 16)
                     .textSelection(.enabled)

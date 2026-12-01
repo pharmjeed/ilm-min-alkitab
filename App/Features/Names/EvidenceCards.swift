@@ -29,7 +29,7 @@ private struct CardSection: View {
         let t = Theme(scheme)
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(AppFont.sans(16, .bold)).foregroundStyle(t.gold)
-            Text(Arabic.rich(text, size: 16)).font(AppFont.sans(16)).foregroundStyle(t.cream.opacity(0.9)).lineSpacing(8)
+            LongTextView(Arabic.rich(text, size: 16), spacing: 8).font(AppFont.sans(16)).foregroundStyle(t.cream.opacity(0.9)).lineSpacing(8)
                 .textSelection(.enabled)
         }
         .multilineTextAlignment(.leading)
@@ -294,9 +294,9 @@ struct WitnessCardView: View {
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(AttributedString("«") + marked + AttributedString("»"))
+                LongTextView(AttributedString("«") + marked + AttributedString("»"), spacing: 10,
+                             lineLimit: open || !long ? nil : 6)
                     .font(AppFont.amiri(19.5)).foregroundStyle(t.cream).lineSpacing(10)
-                    .lineLimit(open || !long ? nil : 6)
                     .textSelection(.enabled)
                 if long {
                     Button { withAnimation(.easeOut(duration: 0.2)) { open.toggle() } } label: {

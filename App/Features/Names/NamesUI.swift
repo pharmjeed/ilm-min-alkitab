@@ -143,7 +143,7 @@ struct TextBlockView: View {
             Text(empty).font(AppFont.sans(size)).foregroundStyle(t.muted)
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else {
-            Text(Arabic.rich(text ?? "", size: size))
+            LongTextView(Arabic.rich(text ?? "", size: size), spacing: 9)
                 .font(AppFont.sans(size))
                 .foregroundStyle(t.cream.opacity(0.95))
                 .lineSpacing(9)
@@ -170,11 +170,13 @@ struct AyahTextView: View {
         let marked = Arabic.highlighted(text, terms: terms, mark: t.gold)
         var all = AttributedString("﴿") + marked + AttributedString("﴾")
         all.font = AppFont.amiri(size)
-        var line = Text(all)
         if let reference {
-            line = line + Text("  " + reference).font(AppFont.sans(referenceSize)).foregroundColor(referenceColor ?? t.gold)
+            var ref = AttributedString("  " + reference)
+            ref.font = AppFont.sans(referenceSize)
+            ref.foregroundColor = referenceColor ?? t.gold
+            all += ref
         }
-        return line
+        return LongTextView(all, spacing: size * 0.55)
             .foregroundStyle(color ?? t.cream)
             .lineSpacing(size * 0.55)
             .multilineTextAlignment(.leading)

@@ -234,7 +234,7 @@ struct QuranItemTextView: View {
         ref.font = AppFont.sans(14)
         ref.foregroundColor = t.gold
         all += ref
-        return Text(all)
+        return LongTextView(all, spacing: size * 0.55)
             .foregroundStyle(t.cream)
             .lineSpacing(size * 0.55)
             .multilineTextAlignment(.leading)
@@ -252,7 +252,7 @@ struct HadithRunsView: View {
         let quoted = SunanText.plain(segs).trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("«")
         let inner = SunanText.attr(SunanText.segRuns(segs), t)
         let all = quoted ? inner : AttributedString("«") + inner + AttributedString("»")
-        return Text(all)
+        return LongTextView(all, spacing: 12)
             .font(AppFont.amiri(20))
             .foregroundStyle(t.cream)
             .lineSpacing(12)

@@ -133,7 +133,7 @@ struct LightMarkdownBlockView: View {
                     .padding(.top, first ? 0 : 16)
                     .textSelection(.enabled)
             } else {
-                Text(LightMarkdown.inline(s, size: 17, t: t))
+                LongTextView(LightMarkdown.inline(s, size: 17, t: t), spacing: 9)
                     .foregroundStyle(t.cream.opacity(0.92)).lineSpacing(9)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)

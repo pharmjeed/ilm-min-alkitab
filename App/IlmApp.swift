@@ -255,6 +255,8 @@ enum Route {
         case "qstate": return [.qawl, .q(.cat(1)), .q(.state(1))]
         case "qsay", "qsaymore": return [.qawl, .q(.cat(1)), .q(.state(1)), .q(.say(fp: "6c5578020a7d", stateId: 1))]
         case "qsayq": return [.qawl, .q(.cat(1)), .q(.state(3)), .q(.say(fp: "b828d8e91a7a", stateId: 3))]
+        // «حديث الإفك» (11k characters) under «أذنبت وأريد المغفرة»: the long text drawn in pieces (LongText)
+        case "qsaylong", "qsaylong2": return [.qawl, .q(.cat(5)), .q(.state(19)), .q(.say(fp: "be1ec5cde5c3", stateId: 19))]
         case "qmethod": return [.qawl, .q(.method)]
         case "qask": return [.qawl, .q(.ask())]
         case "qask2": return [.qawl, .q(.ask(question: "دخلت المسجد ولا أعرف ماذا أقول"))]
@@ -282,6 +284,8 @@ enum Route {
     }
     /// `qsaymore`: the saying page scrolled to «رواياته الأخرى بمعناه», every member open.
     static var qawlOpenMembers: Bool { arg == "qsaymore" }
+    /// `qsaylong2`: the long saying page scrolled to the middle of its full text.
+    static var qawlScrollIntoText: Bool { arg == "qsaylong2" }
     static var sunanOpenFolds: Bool { ["sitemtext", "sitemqtext"].contains(arg) }
     /// `moreupdate`: «المزيد» at «المحتوى», then «تحقّق من التحديث» pressed; `morebottom`: at the version line;
     /// `moreabout`: «عن المنصة» open.
