@@ -205,6 +205,8 @@ enum ShaytanCell: Decodable {
         self = .segs(try c.decode([ShaytanSeg].self))
     }
 
+    var isSegs: Bool { if case .segs = self { return true } else { return false } }
+
     var string: String? {
         switch self {
         case .text(let s): return s
@@ -234,4 +236,7 @@ struct ShaytanTable: Decodable {
     let rows: [ShaytanRow]
 
     func col(_ h: String) -> Int? { head.firstIndex(of: h) }
+
+    /// Rows that are not headings.
+    var dataRowCount: Int { rows.reduce(0) { n, r in if case .cells = r { return n + 1 } else { return n } } }
 }

@@ -513,7 +513,7 @@ private struct ShaytanMergedRow: View {
                                     Text("افتح \(SunanText.outArrow)").font(AppFont.sans(14)).foregroundStyle(t.gold)
                                 }
                             } else if kv.0 == "نص الرواية المحذوفة" {
-                                LongTextView("«\(kv.1)»", spacing: 8).font(AppFont.amiri(18)).foregroundStyle(t.cream).lineSpacing(8)
+                                LongTextView(AttributedString("«" + kv.1 + "»"), spacing: 8).font(AppFont.amiri(18)).foregroundStyle(t.cream).lineSpacing(8)
                             } else {
                                 Text(ShaytanText.withoutLatin(kv.1)).font(AppFont.sans(14)).foregroundStyle(t.cream.opacity(0.9))
                             }

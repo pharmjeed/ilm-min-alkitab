@@ -94,7 +94,7 @@ struct ShaytanRefTable: View {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(h.isEmpty ? "—" : h).font(AppFont.sans(12.5)).foregroundStyle(t.muted)
                                         ShaytanRefCell(ix: ix, cell: c,
-                                                       scripture: Self.ayahCols.contains(h) || { if case .segs = c { return true } else { return false } }(),
+                                                       scripture: Self.ayahCols.contains(h) || c.isSegs,
                                                        text: Self.ayahCols.contains(h) ? "ayah" : Self.hadithCols.contains(h) ? "hadith" : nil)
                                     }
                                 }
@@ -106,7 +106,7 @@ struct ShaytanRefTable: View {
                         VStack(alignment: .leading, spacing: 4) {
                             ForEach(Array(cells.enumerated()), id: \.offset) { j, c in
                                 if c.string?.isEmpty == false {
-                                    ShaytanRefCell(ix: ix, cell: c, scripture: { if case .segs = c { return true } else { return false } }(),
+                                    ShaytanRefCell(ix: ix, cell: c, scripture: c.isSegs,
                                                    size: j == 0 ? 15 : 13.5)
                                         .opacity(j == 0 ? 1 : 0.8)
                                 }
@@ -168,7 +168,7 @@ struct ShaytanRefView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     CrumbsView(trail: [.shaytanHome, .shaytan("المراجع والإحصاءات", .refs)], current: v.1.title).padding(.bottom, 16)
                     ShaytanPageHeader(kicker: "ورقة من الملف", title: v.1.title,
-                                      lead: "\(Num.fmt(v.1.rows.filter { if case .cells = $0 { return true } else { return false } }.count)) صف")
+                                      lead: "\(Num.fmt(v.1.dataRowCount)) صف")
                     ShaytanRefTable(ix: v.0, table: v.1).padding(.top, 16)
                 }
                 .padding(16).padding(.bottom, 24)
@@ -298,7 +298,7 @@ private struct ShaytanSolomonContent: View {
                             let quran = src == "القرآن"
                             let key = place.components(separatedBy: " — ").first?.trimmingCharacters(in: .whitespaces) ?? ""
                             let fp = place.isEmpty ? nil : quran ? ix.quranRefFp(place) : ix.hadithFp(key)
-                            let placeLabel = ShaytanText.isHadithId(key) ? "الحديث" + place.dropFirst(key.count) : place
+                            let placeLabel = ShaytanText.isHadithId(key) ? "الحديث" + String(place.dropFirst(key.count)) : place
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                                     Text(src).foregroundStyle(t.muted)
