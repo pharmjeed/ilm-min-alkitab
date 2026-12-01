@@ -94,9 +94,14 @@
 83b-qawl-say-more|-onboarded YES -route qsaymore|20
 84-qawl-sayq|-onboarded YES -route qsayq|20
 85-qawl-method|-onboarded YES -route qmethod|15
+86-qawl-ask|-onboarded YES -route qask|15
+86b-qawl-ask-answer|-onboarded YES -route qask2|25
+87-qawl-all|-onboarded YES -route qall|15
+87b-qawl-all-search|-onboarded YES -route qallq|15
 L02-home|-onboarded YES -route home -landscape YES
 L12-name20|-onboarded YES -route name20 -landscape YES
 L32-sunan-state|-onboarded YES -route sstate -landscape YES
+L80-qawl|-onboarded YES -route qawl -landscape YES|15
 L82-qawl-state|-onboarded YES -route qstate -landscape YES|20
 L06-more|-onboarded YES -route more -landscape YES
 L71-listen|-onboarded YES -route listen -landscape YES|6

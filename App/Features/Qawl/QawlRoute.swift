@@ -11,6 +11,10 @@ enum QawlRoute: Hashable {
     case say(fp: String, stateId: Int)
     /// /qawl/method
     case method
+    /// «كل الأحوال» — every state under its category, with the in-section word search; app only
+    case all(query: String = "")
+    /// «اسأل عن موقفك» — the AI points at the closest state (platform POST /api/qawl/ask); app only
+    case ask(question: String = "")
 }
 
 struct QawlRouteView: View {
@@ -21,6 +25,8 @@ struct QawlRouteView: View {
         case .state(let id): QawlStateView(stateId: id)
         case .say(let fp, let stateId): QawlSayingView(fp: fp, stateId: stateId)
         case .method: QawlMethodView()
+        case .all(let q): QawlAllView(initialQuery: q)
+        case .ask(let q): QawlAskView(initialQuestion: q)
         }
     }
 }

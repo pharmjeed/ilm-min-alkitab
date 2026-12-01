@@ -66,7 +66,7 @@ struct QawlLoader<Value, Inner: View>: View {
     }
 }
 
-private func qawlIndex() async throws -> QawlIndexData { try await QawlStore.shared.index() }
+func qawlIndex() async throws -> QawlIndexData { try await QawlStore.shared.index() }
 
 // MARK: - Parts (components/qawl/QawlParts.tsx)
 
@@ -197,86 +197,7 @@ struct QawlSourceBlock: View {
     }
 }
 
-// MARK: - /qawl
-
-struct QawlHomeView: View {
-    @Environment(\.colorScheme) private var scheme
-    var body: some View {
-        let t = Theme(scheme)
-        QawlLoader(key: "index", load: qawlIndex) { ix in
-            QawlHomeContent(ix: ix)
-        }
-        .sunanScreen(QawlText.title, t)
-    }
-}
-
-private struct QawlHomeContent: View {
-    @Environment(\.colorScheme) private var scheme
-    let ix: QawlIndexData
-    var body: some View {
-        let t = Theme(scheme)
-        let st = ix.index.stats
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                HiddenSectionEntry(section: .qawl)   // the super admin only
-                // the screen title already says «ماذا أقول؟»: one lead line and the count (owner 2026-11-30: no repeats)
-                VStack(spacing: 6) {
-                    Text(QawlText.lead).font(AppFont.sans(16)).foregroundStyle(t.cream.opacity(0.9)).lineSpacing(7)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("\(QawlText.count(st.cards, QawlText.sayings)) في \(QawlText.count(st.cats, SunanText.categories))")
-                        .font(AppFont.sans(14)).foregroundStyle(t.muted)
-                    QawlLink(.method) {
-                        Text("كيف جُمعت هذه الأقوال وحدودها ←").font(AppFont.sans(14)).foregroundStyle(t.gold)
-                    }
-                    .padding(.top, 6)
-                }
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .sunanHeader(t, padding: 22)
-
-                HStack(spacing: 0) {
-                    Text("بماذا تشعر؟ وما حالك؟").font(AppFont.serif(24)).foregroundStyle(t.cream)
-                    Spacer(minLength: 0)
-                }
-                .padding(.top, 4)
-                LazyVStack(spacing: 12) {
-                    ForEach(ix.cats) { c in
-                        catBox(t, c)
-                    }
-                }
-            }
-            .padding(16).padding(.bottom, 24)
-        }
-    }
-
-    /// A main category only (owner 2026-11-29): its states open on the category screen.
-    private func catBox(_ t: Theme, _ c: QawlCat) -> some View {
-        let cards = ix.states(of: c).reduce(0) { $0 + $1.counts.cards }
-        return QawlLink(.cat(c.id)) {
-            VStack(alignment: .leading, spacing: 12) {
-                // an HStack with a Spacer takes the screen's width; a bare long title inside a link would widen the page
-                HStack(spacing: 0) {
-                    Text(c.title).font(AppFont.serif(24)).foregroundStyle(t.cream).lineSpacing(4)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                }
-                Rectangle().fill(t.line).frame(height: 1)
-                HStack(spacing: 8) {
-                    Text("\(QawlText.count(c.stateIds.count, Arabic.situations)) · \(QawlText.count(cards, QawlText.sayings))")
-                        .font(AppFont.sans(14)).foregroundStyle(t.gold)
-                    Spacer(minLength: 4)
-                    Text("افتح ←").font(AppFont.sans(14)).foregroundStyle(t.gold)
-                }
-            }
-            .multilineTextAlignment(.leading)
-            .padding(.horizontal, 20).padding(.vertical, 18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(t.surface, in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(t.gold.opacity(0.35), lineWidth: 1))
-            .contentShape(Rectangle())
-        }
-    }
-}
+// MARK: - /qawl (the section home: QawlHomeView.swift)
 
 // MARK: - /qawl/<cat>
 

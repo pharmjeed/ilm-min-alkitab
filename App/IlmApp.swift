@@ -256,6 +256,10 @@ enum Route {
         case "qsay", "qsaymore": return [.qawl, .q(.cat(1)), .q(.state(1)), .q(.say(fp: "6c5578020a7d", stateId: 1))]
         case "qsayq": return [.qawl, .q(.cat(1)), .q(.state(3)), .q(.say(fp: "b828d8e91a7a", stateId: 3))]
         case "qmethod": return [.qawl, .q(.method)]
+        case "qask": return [.qawl, .q(.ask())]
+        case "qask2": return [.qawl, .q(.ask(question: "أنا خائف من المستقبل وما ينتظرني"))]
+        case "qall": return [.qawl, .q(.all())]
+        case "qallq": return [.qawl, .q(.all(query: "مسجد"))]
         default: return arg.hasPrefix("namesintro") || arg.hasPrefix("bismintro") ? [.names] : []  // a journey over the names home
         }
     }
