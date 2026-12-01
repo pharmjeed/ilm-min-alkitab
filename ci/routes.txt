@@ -102,25 +102,13 @@
 87-qawl-all|-onboarded YES -route qall|15
 87b-qawl-all-search|-onboarded YES -route qallq|15
 90-shaytan|-onboarded YES -route shaytan|15
-90b-shaytan-guard|-onboarded YES -route shguard|15
 90c-shaytan-families|-onboarded YES -route shfamilies|15
-90d-shaytan-light|-onboarded YES -route shaytan -appearance light|15
-91-shaytan-family|-onboarded YES -route shfamily|15
 92-shaytan-axis|-onboarded YES -route shaxis|20
-92b-shaytan-axis3|-onboarded YES -route shaxis3|20
 93-shaytan-item|-onboarded YES -route shitem|20
 93b-shaytan-itemh|-onboarded YES -route shitemh|20
 93c-shaytan-item-facts|-onboarded YES -route shitemfacts|25
-93d-shaytan-item-long|-onboarded YES -route shitemlong|25
-93e-shaytan-item-witness|-onboarded YES -route shitemw|25
 94-shaytan-names|-onboarded YES -route shnames|20
-95-shaytan-solomon|-onboarded YES -route shsolomon|20
-96-shaytan-method|-onboarded YES -route shmethod|20
-97-shaytan-refs|-onboarded YES -route shrefs|15
-97b-shaytan-ref|-onboarded YES -route shref|20
-98-shaytan-all|-onboarded YES -route shall|15
 98b-shaytan-all-search|-onboarded YES -route shallq|25
-99-shaytan-ask|-onboarded YES -route shask|15
 99b-shaytan-ask-answer|-onboarded YES -route shask2|25
 L02-home|-onboarded YES -route home -landscape YES
 L12-name20|-onboarded YES -route name20 -landscape YES
@@ -129,7 +117,6 @@ L80-qawl|-onboarded YES -route qawl -landscape YES|15
 L82-qawl-state|-onboarded YES -route qstate -landscape YES|20
 L90-shaytan|-onboarded YES -route shaytan -landscape YES|15
 L92-shaytan-axis|-onboarded YES -route shaxis -landscape YES|20
-L93-shaytan-item|-onboarded YES -route shitemh -landscape YES|20
 L06-more|-onboarded YES -route more -landscape YES
 L71-listen|-onboarded YES -route listen -landscape YES|6
 L01-onboarding|-onboarded NO -landscape YES

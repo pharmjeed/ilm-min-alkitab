@@ -47,7 +47,7 @@ struct ShaytanRefCell: View {
                             } else {
                                 Text(p.isId ? label : ShaytanText.withoutLatin(label)).foregroundStyle(t.cream.opacity(0.9))
                             }
-                            if !p.sep.isEmpty { Text(p.sep).foregroundStyle(t.muted) }
+                            if !p.sep.isEmpty { Text(p.sep).foregroundStyle(t.muted).padding(.trailing, 4) }
                         }
                         .font(AppFont.sans(size))
                     }
