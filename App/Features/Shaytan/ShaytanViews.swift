@@ -85,7 +85,11 @@ private struct ShaytanAxisContent: View {
         let family = ix.family(axis.familyId)
         let items = data.items.filter { !HiddenStore.shared.conceals(shaytan: $0.fp) }   // hidden by the owner
         let quran = items.filter(\.isQuran)
-        let sunnah = items.filter { !$0.isQuran }
+        let hadiths = items.filter { !$0.isQuran }
+        // hadiths of the same meaning are folded under their representative (when it is shown here)
+        let shownFps = Set(hadiths.map(\.fp))
+        let sunnah = hadiths.filter { $0.repOf == nil || !shownFps.contains($0.repOf!) }
+        let sameOf = Dictionary(grouping: hadiths.filter { $0.repOf != nil && shownFps.contains($0.repOf!) }, by: { $0.repOf! })
         let pos = family?.axisIds.firstIndex(of: axis.id)
         let prev = pos.flatMap { $0 > 0 ? ix.axis(family!.axisIds[$0 - 1]) : nil }
         let next = pos.flatMap { $0 + 1 < family!.axisIds.count ? ix.axis(family!.axisIds[$0 + 1]) : nil }
@@ -132,7 +136,10 @@ private struct ShaytanAxisContent: View {
                         }
                         LazyVStack(spacing: 12) {
                             ForEach(Array(sunnah.enumerated()), id: \.element.fp) { i, it in
-                                ShaytanCard(item: it, n: quran.count + i + 1, axisFace: axis.face)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    ShaytanCard(item: it, n: quran.count + i + 1, axisFace: axis.face)
+                                    if let same = sameOf[it.fp] { ShaytanSameList(items: same) }
+                                }
                             }
                         }
                     }
@@ -167,6 +174,9 @@ struct ShaytanItemPage {
     let item: ShaytanItem
     let witnesses: [ShaytanItem]
     let quotedBy: [ShaytanItem]
+    /// Hadiths of the same meaning folded under this one, and the one this hadith is folded under.
+    var same: [ShaytanItem] = []
+    var rep: ShaytanItem? = nil
 }
 
 struct ShaytanItemView: View {
@@ -192,8 +202,10 @@ struct ShaytanItemView: View {
         let item = try await store.item(fp)
         let w = item.witnesses ?? []
         let q = (item.quotedBy ?? []).filter { !w.contains($0) }
-        let rel = (w + q).isEmpty ? [:] : ((try? await store.items(w + q)) ?? [:])
-        return ShaytanItemPage(ix: ix, item: item, witnesses: w.compactMap { rel[$0] }, quotedBy: q.compactMap { rel[$0] })
+        let s = (item.same ?? []) + (item.repOf.map { [$0] } ?? [])
+        let rel = (w + q + s).isEmpty ? [:] : ((try? await store.items(w + q + s)) ?? [:])
+        return ShaytanItemPage(ix: ix, item: item, witnesses: w.compactMap { rel[$0] }, quotedBy: q.compactMap { rel[$0] },
+                               same: (item.same ?? []).compactMap { rel[$0] }, rep: item.repOf.flatMap { rel[$0] })
     }
 }
 
@@ -263,6 +275,8 @@ private struct ShaytanItemContent: View {
                     .multilineTextAlignment(.leading)
                     .sunanHeader(t, gold: true)
 
+                    ShaytanMiniList(title: "أحاديث بمعناه", hint: "روايات أخرى للمعنى نفسه، جُمعت تحت هذا الحديث حتى لا يتكرر في المحور.", items: page.same)
+                    ShaytanMiniList(title: "هذا الحديث بمعنى", hint: "يظهر في المحور تحت هذا الحديث لأن معناهما واحد.", items: page.rep.map { [$0] } ?? [])
                     ShaytanMiniList(title: "أحاديث شاهدة لهذه الآية", hint: "من عمود «شواهد السنة» في الملف.", items: page.witnesses)
                     ShaytanMiniList(title: "أحاديث تستشهد بهذه الآية في متونها", hint: nil, items: page.quotedBy)
 
@@ -397,6 +411,46 @@ private struct ShaytanItemFacts: View {
                 .multilineTextAlignment(.leading)
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// «ومعه N بمعناه»: the hadiths of the same meaning folded under a card of the axis; opens to their list.
+private struct ShaytanSameList: View {
+    @Environment(\.colorScheme) private var scheme
+    let items: [ShaytanItem]
+    @State private var open = false
+
+    var body: some View {
+        let t = Theme(scheme)
+        let label = items.count == 1 ? "ومعه حديث بمعناه" : items.count == 2 ? "ومعه حديثان بمعناه" : "ومعه \(Num.fmt(items.count)) بمعناه"
+        VStack(alignment: .leading, spacing: 8) {
+            Button { withAnimation(.easeInOut(duration: 0.2)) { open.toggle() } } label: {
+                HStack(spacing: 6) {
+                    Text(label).font(AppFont.sans(13)).foregroundStyle(t.gold)
+                    Image(systemName: open ? "chevron.up" : "chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(t.gold)
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if open {
+                ForEach(items) { h in
+                    ShaytanLink(.item(h.fp)) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(verbatim: "«" + ShaytanText.clip(h.snippet ?? h.plainText, 200) + "»")
+                                .font(AppFont.amiri(17)).foregroundStyle(t.cream).lineSpacing(8)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Text(ShaytanText.hadithSourceLine(h)).font(AppFont.sans(12)).foregroundStyle(t.muted)
+                        }
+                        .multilineTextAlignment(.leading)
+                    }
+                    if h.fp != items.last?.fp { Divider().overlay(t.line) }
+                }
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .background(t.surface.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(t.line, lineWidth: 1))
     }
 }
 

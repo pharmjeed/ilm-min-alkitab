@@ -154,6 +154,10 @@ struct ShaytanItem: Decodable, Identifiable {
     let witnesses: [String]?
     let quotedBy: [String]?
     let merged: [String]?
+    /// Folded under another hadith of the same meaning: the representative's fp.
+    let repOf: String?
+    /// Representative: fps of the hadiths of the same meaning folded under it.
+    let same: [String]?
     let note: String?
     let flag: Bool?
     /// Every other column with a value, verbatim, in sheet order: [header, value].
