@@ -89,6 +89,29 @@ enum QawlText {
     /// The saying as a card or the page title shows it: Quran between ﴿ ﴾.
     static func shown(_ it: QawlItem) -> String { it.isQuran ? "﴿\(cardSaying(it))﴾" : "«\(it.say)»" }
 
+    /// The whole text verbatim: the ayah between ﴿ ﴾, the hadith between « ».
+    static func fullText(_ it: QawlItem) -> String {
+        let s = trim(it.text.map { $0.map(\.text).joined() } ?? it.say)
+        return it.isQuran ? "﴿\(s)﴾" : ShareCard.quoted(s)
+    }
+
+    static func sayingURL(_ fp: String) -> URL { Site.url("/qawl/say/\(fp)") }
+
+    static func savedKey(_ it: QawlItem) -> SavedKey { .saying(fp: it.fp, stateId: it.stateId) }
+
+    /// What «نسخ» copies: the saying, its source and the page's link.
+    static func copyText(_ it: QawlItem) -> String {
+        "\(shown(it)) (\(sourceLine(it)))\n\(sayingURL(it.fp).absoluteString)"
+    }
+
+    /// The designed card «مشاركة» shows: the state, the whole text, its source, then why / when / its fruit.
+    static func shareCard(_ it: QawlItem, state: QawlState) -> ShareCard {
+        let forbidden = it.kind?.hasPrefix("نهي") ?? false
+        return ShareCard(kicker: state.title, scripture: fullText(it), source: sourceLine(it),
+                         notes: ShareCard.notes([("لماذا يُقال", it.why), ("متى يُقال", it.when),
+                                                 (forbidden ? "عاقبته" : "ثمرته", it.fruit)]))
+    }
+
     /// A guide line is a heading when it is short and is not a bullet / numbered line (app/qawl/method/page.tsx).
     static func isHeading(_ t: String) -> Bool {
         guard t.utf16.count <= 40 else { return false }

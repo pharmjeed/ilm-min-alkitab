@@ -321,6 +321,7 @@ struct WitnessCardView: View {
 
             Rectangle().fill(t.line).frame(height: 1).padding(.top, 20)
             FlowLayout(spacing: 8, lineSpacing: 8) {
+                FavoritePill(key: .witness(name: nameId, n: w.i), item: "\(nameLabel) — \(source)")
                 CopyPill(label: "نسخ الحديث", text: copyText)
                 SharePill(title: "\(nameLabel) — \(source)", text: "«\(String(w.text.prefix(280)))» \(doc)", url: link,
                           card: ShareCard(kicker: nameLabel, bridge: ShareCard.bridge(situation: situation, note: note),

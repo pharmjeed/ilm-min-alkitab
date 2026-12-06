@@ -253,7 +253,7 @@ enum Route {
         case "qawl", "qawlfeel": return [.qawl]
         case "qcat": return [.qawl, .q(.cat(1))]
         case "qstate": return [.qawl, .q(.cat(1)), .q(.state(1))]
-        case "qsay", "qsaymore": return [.qawl, .q(.cat(1)), .q(.state(1)), .q(.say(fp: "6c5578020a7d", stateId: 1))]
+        case "qsay", "qsaymore", "qsayshare": return [.qawl, .q(.cat(1)), .q(.state(1)), .q(.say(fp: "6c5578020a7d", stateId: 1))]
         case "qsayq": return [.qawl, .q(.cat(1)), .q(.state(3)), .q(.say(fp: "b828d8e91a7a", stateId: 3))]
         // «حديث الإفك» (11k characters) under «أذنبت وأريد المغفرة»: the long text drawn in pieces (LongText)
         case "qsaylong", "qsaylong2": return [.qawl, .q(.cat(5)), .q(.state(19)), .q(.say(fp: "be1ec5cde5c3", stateId: 19))]
@@ -268,7 +268,7 @@ enum Route {
         case "shaxis": return [.shaytan, .sh(.family(1)), .sh(.axis(1))]
         case "shaxis3": return [.shaytan, .sh(.family(1)), .sh(.axis(3))]
         case "shitem": return [.shaytan, .sh(.family(1)), .sh(.axis(1)), .sh(.item("q-2-34"))]
-        case "shitemh": return [.shaytan, .sh(.family(1)), .sh(.axis(3)), .sh(.item("h-311TtBtu"))]
+        case "shitemh", "shitemhshare": return [.shaytan, .sh(.family(1)), .sh(.axis(3)), .sh(.item("h-311TtBtu"))]
         case "shitemfacts", "shitemmerged": return [.shaytan, .sh(.axis(36)), .sh(.item("h-WeJn2KJa"))]
         case "shitemlong": return [.shaytan, .sh(.axis(65)), .sh(.item("h-n97bkyvU"))]
         case "shitemw": return [.shaytan, .sh(.axis(8)), .sh(.item("q-2-268"))]

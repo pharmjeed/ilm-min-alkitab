@@ -114,6 +114,9 @@ private struct ShaytanAxisContent: View {
                 .multilineTextAlignment(.leading)
                 .sunanHeader(t, gold: true)
 
+                FavoritePill(key: .axis(axis.id), item: axis.title)
+                    .padding(.top, 12)
+
                 if !quran.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
                         SunanHeading(text: "من القرآن", size: 24)
@@ -267,10 +270,18 @@ private struct ShaytanItemContent: View {
 
                         ShaytanItemFacts(ix: ix, item: item, axis: axis, family: family).padding(.top, 16).id("facts")
 
-                        // super admin only: hide this verse / hadith from everyone, or show it again
-                        HidePill(section: .shaytan, key: item.fp,
-                                 label: quran ? ShaytanText.ayahRef(item) : ShaytanText.clip(item.snippet ?? item.plainText, 120))
-                            .padding(.top, 12)
+                        // «احفظ» · «نسخ» · «مشاركة» as on every position of the other sections (owner 2026-12-06)
+                        FlowLayout(spacing: 8, lineSpacing: 8) {
+                            FavoritePill(key: .shaytan(item.fp), item: ShaytanText.label(item))
+                            CopyPill(label: quran ? "نسخ الآية" : "نسخ الحديث", text: ShaytanText.copyText(item))
+                            SharePill(title: "\(axis?.title ?? "") — \(ShaytanText.title)",
+                                      text: "\(ShaytanText.fullText(item)) (\(ShaytanText.sourceText(item)))",
+                                      url: ShaytanText.itemURL(item.fp), card: ShaytanText.shareCard(item, axis: axis),
+                                      ci: "shitemhshare")
+                            // super admin only: hide this verse / hadith from everyone, or show it again
+                            HidePill(section: .shaytan, key: item.fp, label: ShaytanText.label(item))
+                        }
+                        .padding(.top, 16)
                     }
                     .multilineTextAlignment(.leading)
                     .sunanHeader(t, gold: true)

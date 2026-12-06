@@ -67,6 +67,8 @@ enum WidgetShare {
             guard let st = sunan.state(id) else { return nil }
             return WidgetChoice.Item(k: "text", title: st.title, sub: st.summary ?? sunan.need(st.needId)?.title,
                                      link: "ilm://state/\(id)")
+        default:
+            return nil   // the other kinds have no widget face
         }
     }
 }

@@ -55,7 +55,7 @@ struct SavedView: View {
                 .multilineTextAlignment(.center).lineSpacing(6)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 14) {
-                step(t, "heart", "اضغط «احفظ» على أي اسم أو حالة أو آية أو سنّة.")
+                step(t, "heart", "اضغط «احفظ» على أي اسم أو حالة أو آية أو حديث أو قول.")
                 step(t, "person.crop.circle", "سجّل الدخول بـ«آبل» أو «قوقل».")
                 step(t, "folder", "رتّب ما حفظته في مجموعاتك، وتجده هنا.")
             }
@@ -107,7 +107,7 @@ struct SavedView: View {
                     VStack(spacing: 10) {
                         Image(systemName: "heart").font(.system(size: 32)).foregroundStyle(t.gold)
                         Text("لم تحفظ شيئًا بعد").font(AppFont.serif(22)).foregroundStyle(t.cream)
-                        Text("اضغط «احفظ» على أي اسم أو حالة أو آية أو سنّة، فتجدها هنا.")
+                        Text("اضغط «احفظ» على أي اسم أو حالة أو آية أو حديث أو قول، فتجده هنا.")
                             .font(AppFont.sans(15)).foregroundStyle(t.muted).multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity).padding(.top, 24)
@@ -117,6 +117,11 @@ struct SavedView: View {
                 kindSection(t, "أحوال السنن", store.states)
                 kindSection(t, "من القرآن", store.positions)
                 kindSection(t, "من السنن", store.sunan)
+                kindSection(t, "أحاديث الأسماء", store.witnesses)
+                kindSection(t, "أحوال «ماذا أقول؟»", store.qawlStates)
+                kindSection(t, "من الأقوال", store.sayings)
+                kindSection(t, "محاور «الشيطان»", store.axes)
+                kindSection(t, "من «الشيطان»", store.shaytan)
             }
         }
     }
@@ -201,7 +206,7 @@ struct CollectionView: View {
                         VStack(spacing: 10) {
                             Image(systemName: "folder").font(.system(size: 32)).foregroundStyle(t.gold)
                             Text("المجموعة فارغة").font(AppFont.serif(22)).foregroundStyle(t.cream)
-                            Text("اضغط «احفظ» على أي اسم أو حالة أو آية أو سنّة، ثم اختر هذه المجموعة.")
+                            Text("اضغط «احفظ» على أي اسم أو حالة أو آية أو حديث أو قول، ثم اختر هذه المجموعة.")
                                 .font(AppFont.sans(15)).foregroundStyle(t.muted).multilineTextAlignment(.center)
                         }
                         .frame(maxWidth: .infinity).padding(.top, 40)
@@ -252,6 +257,11 @@ struct SavedItemRow: View {
     @Environment(\.colorScheme) private var scheme
     @EnvironmentObject private var nav: AppNav
     @State private var loaded: (title: String, sub: String, stateId: Int?)?
+    /// A saved hadith of «الشيطان»: its title is the start of its text.
+    @State private var hadithTitle = false
+
+    /// How a row's title is set: a name (serif gold), plain words, or scripture (Amiri).
+    private enum Style { case name, plain, scripture }
 
     var body: some View {
         let t = Theme(scheme)
@@ -259,9 +269,11 @@ struct SavedItemRow: View {
         HStack(spacing: 12) {
             Button { open() } label: {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(info.title).font(info.serif ? AppFont.serif(21) : AppFont.sans(16, .medium))
-                        .foregroundStyle(info.serif ? t.gold : t.cream)
-                        .multilineTextAlignment(.leading).lineSpacing(4)
+                    Text(info.title)
+                        .font(info.style == .name ? AppFont.serif(21) : info.style == .scripture ? AppFont.amiri(18) : AppFont.sans(16, .medium))
+                        .foregroundStyle(info.style == .name ? t.gold : t.cream)
+                        .multilineTextAlignment(.leading).lineSpacing(info.style == .scripture ? 8 : 4)
+                        .lineLimit(info.style == .scripture ? 3 : nil)
                     if !info.sub.isEmpty {
                         Text(info.sub).font(AppFont.sans(13)).foregroundStyle(t.muted).multilineTextAlignment(.leading)
                     }
@@ -291,28 +303,56 @@ struct SavedItemRow: View {
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(t.line, lineWidth: 1))
         .hiddenMark(HiddenStore.shared.isHidden(key))   // the super admin's mark
         .task(id: key) {
-            guard case .sunnah(let fp) = key, loaded == nil,
-                  let v = try? await SunanStore.shared.item(fp: fp) else { return }
-            loaded = (v.item.easy, v.item.ref, v.item.stateId)
+            guard loaded == nil else { return }
+            switch key {
+            case .sunnah(let fp):
+                guard let v = try? await SunanStore.shared.item(fp: fp) else { return }
+                loaded = (v.item.easy, v.item.ref, v.item.stateId)
+            case .saying(let fp, let stateId):
+                guard let v = try? await QawlStore.shared.saying(fp: fp, stateId: stateId) else { return }
+                loaded = (QawlText.shown(v.item), v.state.title, v.state.id)
+            case .qawlState(let id):
+                guard let ix = try? await QawlStore.shared.index(), let st = ix.state(id) else { return }
+                loaded = (st.title, ix.cat(st.catId)?.title ?? QawlText.title, nil)
+            case .shaytan(let fp):
+                guard let it = try? await ShaytanStore.shared.item(fp), let ix = try? await ShaytanStore.shared.index() else { return }
+                let axis = ix.axis(it.axisId)?.title ?? ShaytanText.title
+                let title = it.isQuran ? "سورة \(it.surah ?? "")، الآية \(it.ayah ?? 0)"
+                                       : ShareCard.quoted(ShaytanText.clip(it.snippet ?? it.plainText, 160))
+                hadithTitle = !it.isQuran
+                loaded = (title, axis, nil)
+            case .axis(let id):
+                guard let ix = try? await ShaytanStore.shared.index(), let a = ix.axis(id) else { return }
+                loaded = (a.title, ix.family(a.familyId)?.title ?? ShaytanText.title, nil)
+            default:
+                return
+            }
         }
     }
 
-    private func describe() -> (title: String, sub: String, serif: Bool) {
+    private func describe() -> (title: String, sub: String, style: Style) {
         let names = NamesRepo.shared
         switch key {
         case .name(let id):
-            return (names.card(id)?.name ?? "", "من الأسماء الحسنى", true)
+            return (names.card(id)?.name ?? "", "من الأسماء الحسنى", .name)
         case .situation(let id):
-            guard let s = names.situation(id) else { return ("", "", false) }
-            return (s.situation.isEmpty ? s.label : s.situation, names.door(s.doorId)?.label ?? "", false)
+            guard let s = names.situation(id) else { return ("", "", .plain) }
+            return (s.situation.isEmpty ? s.label : s.situation, names.door(s.doorId)?.label ?? "", .plain)
         case .state(let id):
             let sunan = SunanRepo.shared
-            guard let s = sunan.state(id) else { return ("", "", false) }
-            return (s.title, sunan.need(s.needId)?.title ?? "", false)
+            guard let s = sunan.state(id) else { return ("", "", .plain) }
+            return (s.title, sunan.need(s.needId)?.title ?? "", .plain)
         case .position(let n, let s, let a):
-            return (names.card(n)?.name ?? "", "\(Surahs.name(s)) · الآية \(a)", true)
-        case .sunnah:
-            return (loaded?.title ?? "…", loaded?.sub ?? "", false)
+            return (names.card(n)?.name ?? "", "\(Surahs.name(s)) · الآية \(a)", .name)
+        case .witness(let n, let i):
+            return (names.card(n)?.name ?? "", "من السنة · الشاهد \(i)", .name)
+        case .sunnah, .qawlState, .axis:
+            return (loaded?.title ?? "…", loaded?.sub ?? "", .plain)
+        case .saying:
+            return (loaded?.title ?? "…", loaded?.sub ?? "", .scripture)
+        case .shaytan:
+            // a verse shows its reference, a hadith the start of its text
+            return (loaded?.title ?? "…", loaded?.sub ?? "", hadithTitle ? .scripture : .plain)
         }
     }
 
@@ -324,6 +364,11 @@ struct SavedItemRow: View {
         case .state(let id): nav.open(SunanRoute.state(id))
         case .position(let n, _, _): nav.open(.name(n, tab: .verses))
         case .sunnah(let fp): nav.open(.item(fp: fp, stateId: loaded?.stateId))
+        case .witness(let n, let i): nav.open(.name(n, tab: .sunnah, focus: i))
+        case .saying(let fp, let stateId): nav.openQawl(.say(fp: fp, stateId: loaded?.stateId ?? stateId))
+        case .qawlState(let id): nav.openQawl(.state(id))
+        case .shaytan(let fp): nav.openShaytan(.item(fp))
+        case .axis(let id): nav.openShaytan(.axis(id))
         }
     }
 }

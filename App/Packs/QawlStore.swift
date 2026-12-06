@@ -258,8 +258,22 @@ actor QawlStore {
     }
 
     func saying(fp: String, stateId: Int) async throws -> QawlSayingData {
-        let d = try await stateData(stateId)
-        guard let item = d.byFp[fp] else { throw QawlError.unknownItem }
+        var found: QawlStateData? = nil
+        do {
+            found = try await stateData(stateId)
+        } catch let e as QawlError where e == .unknownState {
+            // the state number is gone in this version: looked for below
+        }
+        if found?.byFp[fp] == nil {
+            // a saved saying whose state number moved in a newer version: look for it in the other states
+            found = nil
+            let ix = try await index()
+            for st in ix.index.states where st.id != stateId {
+                let x = try await stateData(st.id)
+                if x.byFp[fp] != nil { found = x; break }
+            }
+        }
+        guard let d = found, let item = d.byFp[fp] else { throw QawlError.unknownItem }
         let rep = item.repOf.flatMap { d.byId[$0] }
         let members = (item.similar ?? []).compactMap { d.byId[$0] }
         return QawlSayingData(item: item, state: d.state, rep: rep, members: members)

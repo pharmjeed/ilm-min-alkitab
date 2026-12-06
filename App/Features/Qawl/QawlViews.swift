@@ -301,6 +301,9 @@ private struct QawlStateContent: View {
                 .multilineTextAlignment(.leading)
                 .sunanHeader(t, gold: true)
 
+                FavoritePill(key: .qawlState(state.id), item: state.title)
+                    .padding(.top, 12)
+
                 if !quran.isEmpty { group(t, "من القرآن", quran, first: 1) }
                 if !sunnah.isEmpty { group(t, "من السنة", sunnah, first: quran.count + 1) }
 
@@ -394,8 +397,13 @@ private struct QawlSayingContent: View {
                         QawlSayingText(item: item, anchor: "fulltext").padding(.top, 8)
                         QawlLegend().padding(.top, 6)
                         QawlSourceBlock(item: item)
-                        // super admin only: hide this saying from everyone, or show it again (he stays on the page)
-                        HidePill(section: .qawl, key: item.fp, label: QawlText.shown(item), hint: state.id).padding(.top, 12)
+                        // «احفظ» · «نسخ» · «مشاركة» as on every position of the other sections (owner 2026-12-06)
+                        FlowLayout(spacing: 8, lineSpacing: 8) {
+                            QawlActions(item: item, state: state, ci: "qsayshare")
+                            // super admin only: hide this saying from everyone, or show it again (he stays on the page)
+                            HidePill(section: .qawl, key: item.fp, label: QawlText.shown(item), hint: state.id)
+                        }
+                        .padding(.top, 16)
                     }
                     .multilineTextAlignment(.leading)
                     .sunanHeader(t, gold: true)
@@ -408,7 +416,7 @@ private struct QawlSayingContent: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.top, 4)
                         LazyVStack(spacing: 12) {
-                            ForEach(members) { m in QawlMemberRow(item: m, open: Route.qawlOpenMembers) }
+                            ForEach(members) { m in QawlMemberRow(item: m, state: state, open: Route.qawlOpenMembers) }
                         }
                         .padding(.top, 12)
                     }
@@ -432,14 +440,31 @@ private struct QawlSayingContent: View {
     }
 }
 
+/// «احفظ» · «نسخ» · «مشاركة» of one saying (put inside a `FlowLayout`).
+struct QawlActions: View {
+    let item: QawlItem
+    let state: QawlState
+    /// The CI route that opens this card for a screenshot.
+    var ci: String
+    var body: some View {
+        let shown = QawlText.shown(item)
+        FavoritePill(key: QawlText.savedKey(item), item: shown)
+        CopyPill(label: "نسخ القول", text: QawlText.copyText(item))
+        SharePill(title: "\(state.title) — \(QawlText.title)", text: "\(shown) (\(QawlText.sourceLine(item)))",
+                  url: QawlText.sayingURL(item.fp), card: QawlText.shareCard(item, state: state), ci: ci)
+    }
+}
+
 /// One «بمعناه» member: the saying and its facts; the full text and its source when opened.
 private struct QawlMemberRow: View {
     @Environment(\.colorScheme) private var scheme
     let item: QawlItem
+    let state: QawlState
     @State private var open: Bool
 
-    init(item: QawlItem, open: Bool = false) {
+    init(item: QawlItem, state: QawlState, open: Bool = false) {
         self.item = item
+        self.state = state
         _open = State(initialValue: open)
     }
 
@@ -469,6 +494,8 @@ private struct QawlMemberRow: View {
                     Rectangle().fill(t.line).frame(height: 1).padding(.bottom, 12)
                     QawlSayingText(item: item)
                     QawlSourceBlock(item: item)
+                    FlowLayout(spacing: 8, lineSpacing: 8) { QawlActions(item: item, state: state, ci: "-") }
+                        .padding(.top, 12)
                 }
                 .padding(.top, 12)
             }

@@ -127,6 +127,8 @@ final class HiddenStore {
         switch k {
         case .position(let n, let s, let a): return isHidden(name: n, surah: s, ayah: a)
         case .sunnah(let fp): return isHidden(sunnah: fp)
+        case .saying(let fp, _): return isHidden(saying: fp)
+        case .shaytan(let fp): return isHidden(shaytan: fp)
         default: return false
         }
     }

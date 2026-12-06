@@ -40,6 +40,37 @@ enum ShaytanText {
             .joined(separator: " · ")
     }
 
+    /// The whole text verbatim: the ayah between ﴿ ﴾, the hadith between « ».
+    static func fullText(_ it: ShaytanItem) -> String {
+        let s = it.plainText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if it.isQuran { return s.hasPrefix("﴿") ? s : "﴿\(s)﴾" }
+        return ShareCard.quoted(s)
+    }
+
+    /// «سورة البقرة، الآية 102» or the hadith's source line.
+    static func sourceText(_ it: ShaytanItem) -> String {
+        it.isQuran ? "سورة \(it.surah ?? "")، الآية \(it.ayah ?? 0)" : hadithSourceLine(it)
+    }
+
+    /// A short label of an item for lists: «البقرة 102», or the start of the hadith's witness part.
+    static func label(_ it: ShaytanItem) -> String {
+        it.isQuran ? ayahRef(it) : clip(it.snippet ?? it.plainText, 120)
+    }
+
+    static func itemURL(_ fp: String) -> URL { Site.url("/shaytan/item/\(fp)") }
+
+    /// What «نسخ» copies: the whole text, its source and the page's link.
+    static func copyText(_ it: ShaytanItem) -> String {
+        "\(fullText(it)) (\(sourceText(it)))\n\(itemURL(it.fp).absoluteString)"
+    }
+
+    /// The designed card «مشاركة» shows: the axis, the whole text, its source, then why it is mentioned.
+    static func shareCard(_ it: ShaytanItem, axis: ShaytanAxis?) -> ShareCard {
+        let faceTitle = it.isQuran ? "وجه الاتصال بالشيطان" : it.isAppendix ? "وجه الصلة بالشيطان" : "وجه الذكر"
+        return ShareCard(kicker: axis?.title ?? title, scripture: fullText(it), source: sourceText(it),
+                         notes: ShareCard.notes([("لماذا ذُكر هنا", it.`func`), (faceTitle, it.face)]))
+    }
+
     /// The [ق] / [ت] … markers of the workbook's analysis texts.
     static let marks: [(String, String)] = [
         ("ق-عدّي", "إحصاء"), ("ق", "من القرآن"), ("ح", "من الحديث"), ("ت", "تدبّر"), ("ف", "فرضية"), ("خ", "تحفّظ"),

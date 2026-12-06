@@ -2,13 +2,22 @@ import Foundation
 import Observation
 
 /// What can be saved (and put into collections): a name, a names-section situation, a sunan state,
-/// a Quran position of a name (shared with the website's favorites) or a sunnah (its fp).
+/// a Quran position of a name (shared with the website's favorites), a sunnah (its fp), a hadith witness of a name,
+/// a saying or a state of «ماذا أقول؟», a verse / hadith or an axis of «الشيطان» (owner 2026-12-06: saving everywhere).
 enum SavedKey: Hashable {
     case name(Int)
     case situation(Int)
     case state(Int)
     case position(name: Int, surah: Int, ayah: Int)
     case sunnah(String)
+    /// A hadith witness of a name: its number in the name's «من السنة» list.
+    case witness(name: Int, n: Int)
+    /// A saying of «ماذا أقول؟» (its page needs the state it belongs to).
+    case saying(fp: String, stateId: Int)
+    case qawlState(Int)
+    /// A verse or a hadith of «الشيطان».
+    case shaytan(String)
+    case axis(Int)
 
     var kind: String {
         switch self {
@@ -17,14 +26,21 @@ enum SavedKey: Hashable {
         case .state: return "state"
         case .position: return "position"
         case .sunnah: return "sunnah"
+        case .witness: return "witness"
+        case .saying: return "saying"
+        case .qawlState: return "qstate"
+        case .shaytan: return "shaytan"
+        case .axis: return "axis"
         }
     }
 
     var ref: String {
         switch self {
-        case .name(let id), .situation(let id), .state(let id): return String(id)
+        case .name(let id), .situation(let id), .state(let id), .qawlState(let id), .axis(let id): return String(id)
         case .position(let n, let s, let a): return "\(n):\(s):\(a)"
-        case .sunnah(let fp): return fp
+        case .sunnah(let fp), .shaytan(let fp): return fp
+        case .witness(let n, let i): return "\(n):\(i)"
+        case .saying(let fp, let stateId): return "\(stateId):\(fp)"
         }
     }
 
@@ -36,6 +52,17 @@ enum SavedKey: Hashable {
         case "situation": guard let i = Int(ref) else { return nil }; self = .situation(i)
         case "state": guard let i = Int(ref) else { return nil }; self = .state(i)
         case "sunnah": self = .sunnah(ref)
+        case "qstate": guard let i = Int(ref) else { return nil }; self = .qawlState(i)
+        case "axis": guard let i = Int(ref) else { return nil }; self = .axis(i)
+        case "shaytan": self = .shaytan(ref)
+        case "witness":
+            let p = ref.split(separator: ":").compactMap { Int($0) }
+            guard p.count == 2 else { return nil }
+            self = .witness(name: p[0], n: p[1])
+        case "saying":
+            let p = ref.split(separator: ":", maxSplits: 1)
+            guard p.count == 2, let st = Int(p[0]) else { return nil }
+            self = .saying(fp: String(p[1]), stateId: st)
         case "position":
             let p = ref.split(separator: ":").compactMap { Int($0) }
             guard p.count == 3 else { return nil }
@@ -66,10 +93,18 @@ final class SavedStore {
     private(set) var states: [SavedKey] = []
     private(set) var positions: [SavedKey] = []
     private(set) var sunan: [SavedKey] = []
+    private(set) var witnesses: [SavedKey] = []
+    private(set) var sayings: [SavedKey] = []
+    private(set) var qawlStates: [SavedKey] = []
+    private(set) var shaytan: [SavedKey] = []
+    private(set) var axes: [SavedKey] = []
     private(set) var collections: [SavedCollection] = []
     private(set) var phase: Phase = .idle
 
-    var isEmpty: Bool { names.isEmpty && situations.isEmpty && states.isEmpty && positions.isEmpty && sunan.isEmpty }
+    var isEmpty: Bool {
+        names.isEmpty && situations.isEmpty && states.isEmpty && positions.isEmpty && sunan.isEmpty
+            && witnesses.isEmpty && sayings.isEmpty && qawlStates.isEmpty && shaytan.isEmpty && axes.isEmpty
+    }
 
     func contains(_ k: SavedKey) -> Bool { list(of: k).contains(k) }
 
@@ -90,6 +125,11 @@ final class SavedStore {
             let names: [String]?
             let situations: [String]?
             let states: [String]?
+            let witnesses: [String]?
+            let sayings: [String]?
+            let qstates: [String]?
+            let shaytan: [String]?
+            let axes: [String]?
             let collections: [Col]?
         }
         do {
@@ -101,6 +141,11 @@ final class SavedStore {
             names = (b.names ?? []).compactMap { SavedKey(kind: "name", ref: $0) }
             situations = (b.situations ?? []).compactMap { SavedKey(kind: "situation", ref: $0) }
             states = (b.states ?? []).compactMap { SavedKey(kind: "state", ref: $0) }
+            witnesses = (b.witnesses ?? []).compactMap { SavedKey(kind: "witness", ref: $0) }
+            sayings = (b.sayings ?? []).compactMap { SavedKey(kind: "saying", ref: $0) }
+            qawlStates = (b.qstates ?? []).compactMap { SavedKey(kind: "qstate", ref: $0) }
+            shaytan = (b.shaytan ?? []).compactMap { SavedKey(kind: "shaytan", ref: $0) }
+            axes = (b.axes ?? []).compactMap { SavedKey(kind: "axis", ref: $0) }
             collections = (b.collections ?? []).map { c in
                 SavedCollection(id: c.id, title: c.title, items: c.items.compactMap { SavedKey(kind: $0.kind, ref: $0.ref) })
             }
@@ -202,6 +247,7 @@ final class SavedStore {
 
     func clear() {
         names = []; situations = []; states = []; positions = []; sunan = []
+        witnesses = []; sayings = []; qawlStates = []; shaytan = []; axes = []
         collections = []
         phase = .idle
     }
@@ -215,6 +261,11 @@ final class SavedStore {
         case .state: return states
         case .position: return positions
         case .sunnah: return sunan
+        case .witness: return witnesses
+        case .saying: return sayings
+        case .qawlState: return qawlStates
+        case .shaytan: return shaytan
+        case .axis: return axes
         }
     }
 
@@ -229,6 +280,11 @@ final class SavedStore {
         case .state: edit(&states)
         case .position: edit(&positions)
         case .sunnah: edit(&sunan)
+        case .witness: edit(&witnesses)
+        case .saying: edit(&sayings)
+        case .qawlState: edit(&qawlStates)
+        case .shaytan: edit(&shaytan)
+        case .axis: edit(&axes)
         }
     }
 
