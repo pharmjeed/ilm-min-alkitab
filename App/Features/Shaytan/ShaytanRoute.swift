@@ -27,18 +27,22 @@ enum ShaytanRoute: Hashable {
 struct ShaytanRouteView: View {
     let route: ShaytanRoute
     var body: some View {
-        switch route {
-        case .family(let id): ShaytanFamilyView(familyId: id)
-        case .axis(let id): ShaytanAxisView(axisId: id)
-        case .item(let fp): ShaytanItemView(fp: fp)
-        case .all(let q): ShaytanAllView(initialQuery: q)
-        case .ask(let q): ShaytanAskView(initialQuestion: q)
-        case .names: ShaytanNamesView()
-        case .solomon: ShaytanSolomonView()
-        case .method: ShaytanMethodView()
-        case .refs: ShaytanRefsView()
-        case .ref(let id): ShaytanRefView(refId: id)
+        // every text of the section's pages can be selected and copied (owner 2026-12-06)
+        Group {
+            switch route {
+            case .family(let id): ShaytanFamilyView(familyId: id)
+            case .axis(let id): ShaytanAxisView(axisId: id)
+            case .item(let fp): ShaytanItemView(fp: fp)
+            case .all(let q): ShaytanAllView(initialQuery: q)
+            case .ask(let q): ShaytanAskView(initialQuestion: q)
+            case .names: ShaytanNamesView()
+            case .solomon: ShaytanSolomonView()
+            case .method: ShaytanMethodView()
+            case .refs: ShaytanRefsView()
+            case .ref(let id): ShaytanRefView(refId: id)
+            }
         }
+        .textSelection(.enabled)
     }
 }
 
@@ -51,7 +55,8 @@ struct ShaytanLink<Label: View>: View {
         self.label = label()
     }
     var body: some View {
-        NavigationLink(value: HomeDestination.sh(route)) { label }
+        // a long press on a card must not compete with opening it: its text is copied from its own page
+        NavigationLink(value: HomeDestination.sh(route)) { label.textSelection(.disabled) }
             .buttonStyle(.plain)
     }
 }

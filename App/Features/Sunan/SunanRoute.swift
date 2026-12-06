@@ -44,26 +44,30 @@ enum SunanRoute: Hashable {
 struct SunanRouteView: View {
     let route: SunanRoute
     var body: some View {
-        switch route {
-        case .domain(let id): SunanDomainView(domainId: id)
-        case .need(let id): SunanNeedView(needId: id)
-        case .state(let id): SunanStateView(stateId: id)
-        case .item(let fp, let stateId): SunanItemPageView(fp: fp, stateId: stateId)
-        case .search(let q): SunanSearchView(initialQuery: q)
-        case .ask(let q): SunanAskView(initialQuestion: q)
-        case .all: SunanAllView()
-        case .macro: SunanMacroView()
-        case .macroDomain(let d): SunanMacroDomainView(domain: d)
-        case .pairs: SunanPairsView()
-        case .method: SunanMethodView()
-        case .day: SunanDayView()
-        case .dayPeriod(let id): SunanDayPeriodView(periodId: id)
-        case .dayTime(let id): SunanDayTimeView(timeId: id)
-        case .deeds: SunanDeedsView()
-        case .deedKind(let kind): SunanDeedKindView(kind: kind)
-        case .deedCategory(let name): SunanDeedCategoryView(name: name)
-        case .deed(let id): SunanDeedView(deedId: id)
+        // every text of the section's pages can be selected and copied (owner 2026-12-06)
+        Group {
+            switch route {
+            case .domain(let id): SunanDomainView(domainId: id)
+            case .need(let id): SunanNeedView(needId: id)
+            case .state(let id): SunanStateView(stateId: id)
+            case .item(let fp, let stateId): SunanItemPageView(fp: fp, stateId: stateId)
+            case .search(let q): SunanSearchView(initialQuery: q)
+            case .ask(let q): SunanAskView(initialQuestion: q)
+            case .all: SunanAllView()
+            case .macro: SunanMacroView()
+            case .macroDomain(let d): SunanMacroDomainView(domain: d)
+            case .pairs: SunanPairsView()
+            case .method: SunanMethodView()
+            case .day: SunanDayView()
+            case .dayPeriod(let id): SunanDayPeriodView(periodId: id)
+            case .dayTime(let id): SunanDayTimeView(timeId: id)
+            case .deeds: SunanDeedsView()
+            case .deedKind(let kind): SunanDeedKindView(kind: kind)
+            case .deedCategory(let name): SunanDeedCategoryView(name: name)
+            case .deed(let id): SunanDeedView(deedId: id)
+            }
         }
+        .textSelection(.enabled)
     }
 }
 
@@ -76,7 +80,8 @@ struct SunanLink<Label: View>: View {
         self.label = label()
     }
     var body: some View {
-        NavigationLink(value: HomeDestination.s(route)) { label }
+        // a long press on a card must not compete with opening it: its text is copied from its own page
+        NavigationLink(value: HomeDestination.s(route)) { label.textSelection(.disabled) }
             .buttonStyle(.plain)
     }
 }

@@ -36,20 +36,24 @@ enum NameTab: String, Hashable, CaseIterable {
 struct NamesRouteView: View {
     let route: NamesRoute
     var body: some View {
-        switch route {
-        case .feel: FeelView()
-        case .door(let id): DoorView(doorId: id)
-        case .situation(let id): SituationView(situationId: id)
-        case .nameInSituation(let name, let situation): NameInSituationView(nameId: name, situationId: situation)
-        case .name(let id, let tab, let focus): NamePageView(nameId: id, tab: tab, focus: focus)
-        case .position(let name, let surah, let ayah): NamePositionView(nameId: name, surah: surah, ayah: ayah)
-        case .allNames(let query): AllNamesView(initialQuery: query)
-        case .nameCategory(let title): NameCategoryView(title: title)
-        case .nameGroup(let category, let group): NameGroupView(category: category, group: group)
-        case .anfus(let focus): AnfusView(focus: focus)
-        case .anfusGroup(let slug): AnfusGroupView(slug: slug)
-        case .ask(let question): AskView(initialQuestion: question)
+        // every text of the section's pages can be selected and copied (owner 2026-12-06)
+        Group {
+            switch route {
+            case .feel: FeelView()
+            case .door(let id): DoorView(doorId: id)
+            case .situation(let id): SituationView(situationId: id)
+            case .nameInSituation(let name, let situation): NameInSituationView(nameId: name, situationId: situation)
+            case .name(let id, let tab, let focus): NamePageView(nameId: id, tab: tab, focus: focus)
+            case .position(let name, let surah, let ayah): NamePositionView(nameId: name, surah: surah, ayah: ayah)
+            case .allNames(let query): AllNamesView(initialQuery: query)
+            case .nameCategory(let title): NameCategoryView(title: title)
+            case .nameGroup(let category, let group): NameGroupView(category: category, group: group)
+            case .anfus(let focus): AnfusView(focus: focus)
+            case .anfusGroup(let slug): AnfusGroupView(slug: slug)
+            case .ask(let question): AskView(initialQuestion: question)
+            }
         }
+        .textSelection(.enabled)
     }
 }
 
@@ -62,7 +66,8 @@ struct NamesLink<Label: View>: View {
         self.label = label()
     }
     var body: some View {
-        NavigationLink(value: HomeDestination.n(route)) { label }
+        // a long press on a card must not compete with opening it: its text is copied from its own page
+        NavigationLink(value: HomeDestination.n(route)) { label.textSelection(.disabled) }
             .buttonStyle(.plain)
     }
 }

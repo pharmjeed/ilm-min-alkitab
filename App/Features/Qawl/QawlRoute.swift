@@ -20,14 +20,18 @@ enum QawlRoute: Hashable {
 struct QawlRouteView: View {
     let route: QawlRoute
     var body: some View {
-        switch route {
-        case .cat(let id): QawlCatView(catId: id)
-        case .state(let id): QawlStateView(stateId: id)
-        case .say(let fp, let stateId): QawlSayingView(fp: fp, stateId: stateId)
-        case .method: QawlMethodView()
-        case .all(let q): QawlAllView(initialQuery: q)
-        case .ask(let q): QawlAskView(initialQuestion: q)
+        // every text of the section's pages can be selected and copied (owner 2026-12-06)
+        Group {
+            switch route {
+            case .cat(let id): QawlCatView(catId: id)
+            case .state(let id): QawlStateView(stateId: id)
+            case .say(let fp, let stateId): QawlSayingView(fp: fp, stateId: stateId)
+            case .method: QawlMethodView()
+            case .all(let q): QawlAllView(initialQuery: q)
+            case .ask(let q): QawlAskView(initialQuestion: q)
+            }
         }
+        .textSelection(.enabled)
     }
 }
 
@@ -40,7 +44,8 @@ struct QawlLink<Label: View>: View {
         self.label = label()
     }
     var body: some View {
-        NavigationLink(value: HomeDestination.q(route)) { label }
+        // a long press on a card must not compete with opening it: its text is copied from its own page
+        NavigationLink(value: HomeDestination.q(route)) { label.textSelection(.disabled) }
             .buttonStyle(.plain)
     }
 }
