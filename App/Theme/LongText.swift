@@ -47,17 +47,29 @@ enum LongText {
 
     /// The pieces of `text`; a short text is one piece.
     static func split(_ text: AttributedString, limit: Int = limit) -> [AttributedString] {
-        let chars = Array(text.characters)
+        // A short text is one piece and never reaches the character view (UTF-16 length ≥ character count).
+        guard NSAttributedString(text).length > limit else { return [text] }
+        // Walk the characters one index at a time and keep each index. `Array(text.characters)` crashed on iOS 17
+        // (TestFlight reports 2026-12-06: a trap inside the copy, because the view's `count` and its iteration can
+        // disagree when a coloured run starts at a combining mark); here every cut uses an index that was really visited.
+        let view = text.characters
+        var chars: [Character] = []
+        var idx: [AttributedString.Index] = []
+        var i = view.startIndex
+        while i < view.endIndex {
+            chars.append(view[i])
+            idx.append(i)
+            i = view.index(after: i)
+        }
         let offsets = cuts(chars, limit: limit)
         guard !offsets.isEmpty else { return [text] }
         var pieces: [AttributedString] = []
         var start = text.startIndex
-        var at = 0
         for o in offsets + [chars.count] {
-            let end = o == chars.count ? text.endIndex : text.characters.index(start, offsetBy: o - at)
+            let end = o < idx.count ? idx[o] : text.endIndex
+            guard start < end else { continue }
             pieces.append(AttributedString(text[start..<end]))
             start = end
-            at = o
         }
         assert(pieces.reduce(into: AttributedString(), { $0 += $1 }) == text, "LongText: the pieces must give back the text exactly")
         assert(pieces.map { String($0.characters) }.joined() == String(text.characters))
