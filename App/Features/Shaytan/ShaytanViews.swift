@@ -84,7 +84,11 @@ private struct ShaytanAxisContent: View {
         let axis = data.axis
         let family = ix.family(axis.familyId)
         let items = data.items.filter { !HiddenStore.shared.conceals(shaytan: $0.fp) }   // hidden by the owner
-        let quran = items.filter(\.isQuran)
+        let verses = items.filter(\.isQuran)
+        // verses with the same wording are folded under their representative too
+        let verseFps = Set(verses.map(\.fp))
+        let quran = verses.filter { $0.repOf == nil || !verseFps.contains($0.repOf!) }
+        let sameVerses = Dictionary(grouping: verses.filter { $0.repOf != nil && verseFps.contains($0.repOf!) }, by: { $0.repOf! })
         let hadiths = items.filter { !$0.isQuran }
         // hadiths of the same meaning are folded under their representative (when it is shown here)
         let shownFps = Set(hadiths.map(\.fp))
@@ -123,7 +127,10 @@ private struct ShaytanAxisContent: View {
                         ShaytanLegend()
                         LazyVStack(spacing: 12) {
                             ForEach(Array(quran.enumerated()), id: \.element.fp) { i, it in
-                                ShaytanCard(item: it, n: i + 1)
+                                VStack(alignment: .leading, spacing: 6) {
+                                    ShaytanCard(item: it, n: i + 1)
+                                    if let same = sameVerses[it.fp] { ShaytanSameList(items: same) }
+                                }
                             }
                         }
                     }
@@ -286,8 +293,8 @@ private struct ShaytanItemContent: View {
                     .multilineTextAlignment(.leading)
                     .sunanHeader(t, gold: true)
 
-                    ShaytanMiniList(title: "أحاديث بمعناه", hint: "روايات أخرى للمعنى نفسه، جُمعت تحت هذا الحديث حتى لا يتكرر في المحور.", items: page.same)
-                    ShaytanMiniList(title: "هذا الحديث بمعنى", hint: "يظهر في المحور تحت هذا الحديث لأن معناهما واحد.", items: page.rep.map { [$0] } ?? [])
+                    ShaytanMiniList(title: quran ? "آيات مثلها" : "أحاديث بمعناه", hint: quran ? "الجملة نفسها في موضع آخر من القرآن، جُمعت تحت هذه الآية حتى لا تتكرر في المحور." : "روايات أخرى للمعنى نفسه، جُمعت تحت هذا الحديث حتى لا يتكرر في المحور.", items: page.same)
+                    ShaytanMiniList(title: quran ? "هذه الآية مثل" : "هذا الحديث بمعنى", hint: quran ? "تظهر في المحور تحت هذه الآية لأن لفظهما واحد." : "يظهر في المحور تحت هذا الحديث لأن معناهما واحد.", items: page.rep.map { [$0] } ?? [])
                     ShaytanMiniList(title: "أحاديث شاهدة لهذه الآية", hint: "من عمود «شواهد السنة» في الملف.", items: page.witnesses)
                     ShaytanMiniList(title: "أحاديث تستشهد بهذه الآية في متونها", hint: nil, items: page.quotedBy)
 
@@ -433,7 +440,10 @@ private struct ShaytanSameList: View {
 
     var body: some View {
         let t = Theme(scheme)
-        let label = items.count == 1 ? "ومعه حديث بمعناه" : items.count == 2 ? "ومعه حديثان بمعناه" : "ومعه \(Num.fmt(items.count)) بمعناه"
+        let verses = items.first?.isQuran == true
+        let label = verses
+            ? (items.count == 1 ? "ومثلها آية أخرى" : items.count == 2 ? "ومثلها آيتان أخريان" : "ومثلها \(Num.fmt(items.count)) آيات أخرى")
+            : (items.count == 1 ? "ومعه حديث بمعناه" : items.count == 2 ? "ومعه حديثان بمعناه" : "ومعه \(Num.fmt(items.count)) بمعناه")
         VStack(alignment: .leading, spacing: 8) {
             Button { withAnimation(.easeInOut(duration: 0.2)) { open.toggle() } } label: {
                 HStack(spacing: 6) {
@@ -448,10 +458,10 @@ private struct ShaytanSameList: View {
                 ForEach(items) { h in
                     ShaytanLink(.item(h.fp)) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(verbatim: "«" + ShaytanText.clip(h.snippet ?? h.plainText, 200) + "»")
+                            Text(verbatim: h.isQuran ? "﴿" + h.plainText + "﴾" : "«" + ShaytanText.clip(h.snippet ?? h.plainText, 200) + "»")
                                 .font(AppFont.amiri(17)).foregroundStyle(t.cream).lineSpacing(8)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                            Text(ShaytanText.hadithSourceLine(h)).font(AppFont.sans(12)).foregroundStyle(t.muted)
+                            Text(h.isQuran ? ShaytanText.ayahRef(h) : ShaytanText.hadithSourceLine(h)).font(AppFont.sans(12)).foregroundStyle(t.muted)
                         }
                         .multilineTextAlignment(.leading)
                     }
