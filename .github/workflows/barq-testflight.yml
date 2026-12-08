@@ -1,0 +1,12 @@
+name: Barq TestFlight (uses this repository's App Store Connect key)
+# Branch-only bridge: builds pharmjeed/barq and uploads it to TestFlight with the App Store Connect key that is
+# already stored in this repository, so the key never has to be copied. It does not touch this project's code.
+# Re-run: push an empty commit to this branch, or re-run the last run from the Actions page.
+on:
+  push:
+    branches: [barq-testflight]
+jobs:
+  barq:
+    uses: pharmjeed/barq/.github/workflows/testflight.yml@main
+    secrets:
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
