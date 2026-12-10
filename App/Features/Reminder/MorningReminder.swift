@@ -245,9 +245,11 @@ final class NotificationRouter: NSObject, ObservableObject, UNUserNotificationCe
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         let action = response.actionIdentifier
         let info = response.notification.request.content.userInfo
-        Task {
+        // On the main actor: the completion handler makes UIKit update the app snapshot, which must happen on the main
+        // thread — called from a background task it aborted the app on every tap (TestFlight reports 2026-12-06..10).
+        Task { @MainActor in
             // a button of the notification (NotificationActions), else a tap: the page
-            if await !NotificationActions.handle(action) { open(userInfo: info) }
+            if await !NotificationActions.handle(action) { self.open(userInfo: info) }
             completionHandler()
         }
     }
