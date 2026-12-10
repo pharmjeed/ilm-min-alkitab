@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prints the UDID of the simulator to test on.
 #   ci/sim.sh iphone      newest iOS, a regular iPhone
-#   ci/sim.sh ipad        newest iOS, an iPad Pro 11
+#   ci/sim.sh ipad        an iPad Pro 11 on iOS 18 (else the newest iOS)
 #   ci/sim.sh ipad17      an iPad on iOS 17 (the owner's iPad runs 17) — the runtime is downloaded when missing
 set -euo pipefail
 kind=${1:-iphone}
@@ -15,6 +15,8 @@ def ok(x):
     if k=="ipad": return n.startswith("iPad Pro 11") 
     return n.startswith("iPhone") and "Pro Max" not in n and "Plus" not in n
 c=[x for r,v in sorted(d.items()) if "iOS" in r for x in v if ok(x)]
+# the iPad of iOS 26 on the runner refuses to open any app: the second iPad runs iOS 18 when present
+if k=="ipad": c=[x for r,v in sorted(d.items()) if "iOS-18" in r for x in v if ok(x)] or c
 if not c and k=="ipad": c=[x for r,v in sorted(d.items()) if "iOS" in r for x in v if x["name"].startswith("iPad")]
 print(c[-1]["udid"] if c else "")'
 }
