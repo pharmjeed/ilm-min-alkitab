@@ -7,12 +7,26 @@ APP=$(find build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' 
 BID=com.pharmjeed.ilmminalkitab
 UDID=${UDID:-$(bash ci/sim.sh "${DEVICE:-iphone}")}
 echo "simulator $UDID"
-xcrun simctl boot "$UDID" || true
-xcrun simctl bootstatus "$UDID" -b
-xcrun simctl ui "$UDID" appearance dark
-xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 || true
-xcrun simctl install "$UDID" "$APP"
-sleep 20   # let the simulator settle after booting
+xcrun simctl list devices | grep -B30 "$UDID" | grep -E "^-- |$UDID" | tail -2
+prepare () {
+  xcrun simctl boot "$UDID" || true
+  xcrun simctl bootstatus "$UDID" -b
+  xcrun simctl ui "$UDID" appearance dark
+  xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 || true
+  xcrun simctl install "$UDID" "$APP"
+  sleep 20   # let the simulator settle after booting
+}
+prepare
+# a simulator that refuses to open the app at all is erased and booted again, once
+if ! xcrun simctl launch "$UDID" "$BID" -onboarded YES > launch.err 2>&1; then
+  sleep 30
+  if ! xcrun simctl launch "$UDID" "$BID" -onboarded YES > launch.err 2>&1; then
+    echo "the simulator refuses to open the app ($(tail -1 launch.err)): erasing it and booting again"
+    xcrun simctl shutdown "$UDID" || true
+    xcrun simctl erase "$UDID"
+    prepare
+  fi
+fi
 OUT=${OUT:-shots}
 ROUTES=${ROUTES:-ci/routes.txt}
 mkdir -p "$OUT"

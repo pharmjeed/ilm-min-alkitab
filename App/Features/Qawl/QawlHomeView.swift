@@ -145,6 +145,7 @@ private struct QawlFeelEntry: View {
                                 QawlCatCard(ix: ix, cat: c, n: i + 1)
                                     .containerRelativeFrame(.horizontal) { w, _ in carouselCardWidth(w, regular: hSize == .regular) }
                                     .frame(maxHeight: .infinity)
+                                    .rtlRailItem()
                                     .id(c.id)
                             }
                         }
@@ -156,6 +157,7 @@ private struct QawlFeelEntry: View {
                     .scrollPosition(id: $active)
                     .padding(.horizontal, -20)
                     .contentMargins(.horizontal, 20, for: .scrollContent)
+                    .rtlRail()
 
                     HStack(spacing: 6) {
                         ForEach(feel) { c in

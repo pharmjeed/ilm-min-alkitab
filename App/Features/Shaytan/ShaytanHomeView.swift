@@ -172,6 +172,7 @@ private struct ShaytanFamiliesRail: View {
                             ShaytanFamilyCard(ix: ix, family: f)
                                 .containerRelativeFrame(.horizontal) { w, _ in carouselCardWidth(w, regular: hSize == .regular) }
                                 .frame(maxHeight: .infinity)
+                                .rtlRailItem()
                                 .id(f.id)
                         }
                     }
@@ -183,6 +184,7 @@ private struct ShaytanFamiliesRail: View {
                 .scrollPosition(id: $active)
                 .padding(.horizontal, -20)
                 .contentMargins(.horizontal, 20, for: .scrollContent)
+                .rtlRail()
 
                 HStack(spacing: 6) {
                     ForEach(families) { f in

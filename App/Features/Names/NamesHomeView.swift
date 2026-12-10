@@ -234,6 +234,7 @@ private struct FeelRail: View {
                         NamesLink(.door(d.id)) { FeelCard(door: d) }
                             .containerRelativeFrame(.horizontal) { w, _ in carouselCardWidth(w, regular: hSize == .regular) }
                             .frame(maxHeight: .infinity)
+                            .rtlRailItem()
                             .id(d.id)
                     }
                 }
@@ -245,6 +246,7 @@ private struct FeelRail: View {
             .scrollPosition(id: $active)
             .padding(.horizontal, -20)
             .contentMargins(.horizontal, 20, for: .scrollContent)
+            .rtlRail()
 
             HStack(spacing: 6) {
                 ForEach(doors) { d in

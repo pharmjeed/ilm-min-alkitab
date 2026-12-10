@@ -173,6 +173,24 @@ func carouselCardWidth(_ w: CGFloat, regular: Bool) -> CGFloat {
     regular ? max(300, (w - 40 - 24) / 3) : min(320, w * 0.78)
 }
 
+extension View {
+    /// iOS 17 lays a right-to-left horizontal rail out wrongly (the first card stuck at the left edge, cut, the rest
+    /// out of reach; found on the iPad iOS 17 screens). There the rail is laid out left-to-right and mirrored, and
+    /// each card mirrored back (`rtlRailItem`), which gives the right-to-left rail; iOS 18+ is left as it is.
+    @ViewBuilder func rtlRail() -> some View {
+        if #available(iOS 18, *) { self } else {
+            self.environment(\.layoutDirection, .leftToRight).scaleEffect(x: -1, y: 1)
+        }
+    }
+
+    /// A card of a rail with `rtlRail()`.
+    @ViewBuilder func rtlRailItem() -> some View {
+        if #available(iOS 18, *) { self } else {
+            self.environment(\.layoutDirection, .rightToLeft).scaleEffect(x: -1, y: 1)
+        }
+    }
+}
+
 private struct FullScreenHost<Inner: View>: View {
     @ViewBuilder let inner: () -> Inner
     @Environment(\.colorScheme) private var scheme

@@ -191,6 +191,7 @@ private struct DomainsEntry: View {
                             SunanLink(.domain(d.id)) { DomainCard(domain: d) }
                                 .containerRelativeFrame(.horizontal) { w, _ in carouselCardWidth(w, regular: hSize == .regular) }
                                 .frame(maxHeight: .infinity)
+                                .rtlRailItem()
                                 .id(d.id)
                         }
                     }
@@ -202,6 +203,7 @@ private struct DomainsEntry: View {
                 .scrollPosition(id: $active)
                 .padding(.horizontal, -20)
                 .contentMargins(.horizontal, 20, for: .scrollContent)
+                .rtlRail()
 
                 HStack(spacing: 6) {
                     ForEach(domains) { d in
