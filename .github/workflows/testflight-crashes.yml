@@ -1,0 +1,45 @@
+name: TestFlight crash reports
+# Every day: reads the crash reports testers sent from TestFlight in the last 24 h; when there is one, opens an issue
+# with the crashed thread of each report (the owner gets GitHub's e-mail) and the run fails.
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+    inputs:
+      hours:
+        description: "How many hours back"
+        default: "24"
+permissions:
+  contents: read
+  issues: write
+jobs:
+  crashes:
+    runs-on: ubuntu-latest
+    env:
+      ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Key
+        env:
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          printf '%s\n' "$P8" > "$RUNNER_TEMP/key.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/key.p8" >> "$GITHUB_ENV"
+          pip install --quiet pyjwt cryptography
+      - name: Read crash reports
+        id: read
+        run: |
+          if python3 ci/testflight-crashes.py "${{ github.event.inputs.hours || '24' }}" report.md; then
+            echo "found=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=yes" >> "$GITHUB_OUTPUT"
+          fi
+          cat report.md
+      - name: Open an issue
+        if: steps.read.outputs.found == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --title "تقارير توقّف جديدة من تست فلايت — $(date -u +%Y-%m-%d)" --body-file report.md
+          exit 1

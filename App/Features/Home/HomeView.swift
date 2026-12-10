@@ -23,20 +23,24 @@ struct HomeView: View {
                                  line: "اعرف أسماء الله، وافهمها، واعرف متى تدعوه بها.",
                                  accent: t.gold, fill: t.surface, systemIcon: nil)
                 }
+                .accessibilityIdentifier("home.names")
                 NavigationLink(value: HomeDestination.sunan) {
                     TreasureCard(title: "سر علم السنن والأسباب",
                                  line: "لكل حاجةٍ سببٌ من الكتاب والسنة: افعل كذا، يكن لك كذا.",
                                  // owner 2026-11-25: both cards in one colour (the gold of the names card)
                                  accent: t.gold, fill: t.surface, systemIcon: "book")
                 }
+                .accessibilityIdentifier("home.sunan")
                 NavigationLink(value: HomeDestination.qawl) {
                     TreasureCard(title: QawlText.title, line: QawlText.lead,
                                  accent: t.gold, fill: t.surface, systemIcon: "text.bubble")
                 }
+                .accessibilityIdentifier("home.qawl")
                 NavigationLink(value: HomeDestination.shaytan) {
                     TreasureCard(title: ShaytanText.title, line: ShaytanText.lead,
                                  accent: t.gold, fill: t.surface, systemIcon: ShaytanText.icon)
                 }
+                .accessibilityIdentifier("home.shaytan")
                 }   // grid: one column on iPhone, several on a wide iPad
             }
             .padding(16)

@@ -243,14 +243,18 @@ final class NotificationRouter: NSObject, ObservableObject, UNUserNotificationCe
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
-        let action = response.actionIdentifier
-        let info = response.notification.request.content.userInfo
-        // On the main actor: the completion handler makes UIKit update the app snapshot, which must happen on the main
-        // thread — called from a background task it aborted the app on every tap (TestFlight reports 2026-12-06..10).
+        respond(action: response.actionIdentifier, info: response.notification.request.content.userInfo,
+                completion: completionHandler)
+    }
+
+    /// A tap or a button of a notification. The completion runs on the main actor: it makes UIKit update the app
+    /// snapshot, which must happen on the main thread — called from a background task it aborted the app on every tap
+    /// (TestFlight reports 2026-12-06..10). Tests: `NotificationTests`, `NotificationTapUITests`.
+    func respond(action: String, info: [AnyHashable: Any], completion: @escaping () -> Void) {
         Task { @MainActor in
             // a button of the notification (NotificationActions), else a tap: the page
             if await !NotificationActions.handle(action) { self.open(userInfo: info) }
-            completionHandler()
+            completion()
         }
     }
 

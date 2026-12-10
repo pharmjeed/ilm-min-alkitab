@@ -42,6 +42,26 @@ struct ReminderProbe {
     }
 }
 
+/// UI tests only (`-ciNotifyNow YES`, `NotificationTapUITests`): asks the real permission (the test answers the
+/// system dialog) and schedules one notification a few seconds later that opens «اسم الله 20» — so the test can go to
+/// the home screen and tap it, exactly as a user does. Never runs without the launch argument.
+enum NotificationTapProbe {
+    static let title = "فحص الضغط على الإشعار"
+
+    @MainActor
+    static func scheduleIfRequested() async {
+        guard UserDefaults.standard.bool(forKey: "ciNotifyNow") else { return }
+        let center = UNUserNotificationCenter.current()
+        guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = "اضغط هنا"
+        content.userInfo = ["route": "name", "nameId": 20]
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 8, repeats: false)
+        try? await center.add(UNNotificationRequest(identifier: "ci-tap-probe", content: content, trigger: trigger))
+    }
+}
+
 struct ReminderProbeView: View {
     let probe: ReminderProbe
     @Environment(\.colorScheme) private var scheme

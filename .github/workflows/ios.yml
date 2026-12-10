@@ -1,4 +1,9 @@
 name: iOS build and screens
+# Every push: build, then three devices in parallel —
+#   iphone : unit tests (incl. all content published now), UI tests (taps, scrolling, a real notification), screens
+#   ipad17 : the same tests and the iPad screens on iOS 17 (the owner's iPad)
+#   ipad   : the iPad screens on the newest iOS
+# Any crash, failed test or route where the app stopped fails the run; TestFlight refuses a commit whose run failed.
 on:
   push:
     branches: [main]
@@ -7,9 +12,13 @@ concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  build:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iphone, ipad17, ipad]
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - name: Tools
@@ -20,22 +29,50 @@ jobs:
         run: python3 ci/widget-verses.py
       - name: Generate project
         run: xcodegen generate
-      - name: Build for simulator
+      - name: Build for testing
         run: |
           xcodebuild -project IlmMinAlKitab.xcodeproj -scheme IlmMinAlKitab -sdk iphonesimulator \
             -configuration Debug -derivedDataPath build -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -80; tail -40 build.log; exit 1; }
+            CODE_SIGNING_ALLOWED=NO build-for-testing > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -80; tail -40 build.log; exit 1; }
           grep -E "warning:" build.log | grep -v "/build/" | sort -u | head -40 || true
+      - name: Simulator
+        run: |
+          udid=$(bash ci/sim.sh ${{ matrix.device }})
+          [ -n "$udid" ] || { echo "no simulator"; exit 1; }
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl list devices | grep "$udid"
+      - name: Unit tests
+        if: matrix.device != 'ipad'
+        run: |
+          run=$(find build/Build/Products -maxdepth 1 -name '*.xctestrun' | head -1)
+          xcodebuild test-without-building -xctestrun "$run" -destination "id=$UDID" -only-testing:IlmTests \
+            -resultBundlePath results/unit.xcresult > unit.log 2>&1 \
+            || { grep -E "error:|failed|Test Case .* failed|XCTAssert" unit.log | head -80; tail -30 unit.log; exit 1; }
+          grep -E "Executed [0-9]+ test" unit.log | tail -1
+      - name: UI tests
+        if: matrix.device != 'ipad'
+        run: |
+          run=$(find build/Build/Products -maxdepth 1 -name '*.xctestrun' | head -1)
+          xcodebuild test-without-building -xctestrun "$run" -destination "id=$UDID" -only-testing:IlmUITests \
+            -resultBundlePath results/ui.xcresult > ui.log 2>&1 \
+            || { grep -E "error:|failed|Test Case .* failed" ui.log | head -80; tail -30 ui.log; exit 1; }
+          grep -E "Executed [0-9]+ test" ui.log | tail -1
       - name: Screens
+        if: matrix.device == 'iphone'
         run: bash ci/screens.sh
       - name: Screens (iPad)
-        run: DEVICE=ipad ROUTES=ci/routes-ipad.txt OUT=shots-ipad bash ci/screens.sh
+        if: matrix.device != 'iphone'
+        run: ROUTES=ci/routes-ipad.txt OUT=shots-${{ matrix.device }} bash ci/screens.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screens
+          name: ${{ matrix.device == 'iphone' && 'screens' || format('screens-{0}', matrix.device) }}
           path: |
             shots/
             shots-ipad/
+            shots-ipad17/
             build.log
+            unit.log
+            ui.log
+            results/
           if-no-files-found: ignore

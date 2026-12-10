@@ -3,6 +3,9 @@ name: TestFlight upload
 # Needs: repo variables APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID; repo secret ASC_KEY_P8 (the .p8 file contents).
 on:
   workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
 jobs:
   upload:
     runs-on: macos-15
@@ -13,6 +16,14 @@ jobs:
       ISSUER: ${{ vars.ASC_ISSUER_ID }}
     steps:
       - uses: actions/checkout@v4
+      # Only a commit whose tests passed on every device («iOS build and screens») goes to TestFlight.
+      - name: Tests passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          r=$(gh run list --workflow ios.yml --commit "$GITHUB_SHA" --limit 1 --json status,conclusion --jq '.[0] | (.status + " " + (.conclusion // ""))')
+          echo "tests of $GITHUB_SHA: $r"
+          [ "$r" = "completed success" ] || { echo "::error::اختبارات هذه النسخة لم تكتمل بنجاح ($r) — لا تُرفع إلى تست فلايت"; exit 1; }
       - name: Check configuration
         run: |
           for v in TEAM KEY_ID ISSUER; do [ -n "${!v}" ] || { echo "missing $v"; exit 1; }; done

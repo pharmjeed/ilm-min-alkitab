@@ -115,10 +115,42 @@ targets:
           - thmanyahserifdisplay-Bold.otf
           - Amiri-Regular.ttf
           - Amiri-Bold.ttf
+  # Tests (owner 2026-12-10: «كل الاختبارات بشتى أنواعها»). Run by .github/workflows/ios.yml on an iPhone (newest
+  # iOS) and an iPad on iOS 17; a TestFlight upload refuses a commit whose tests did not pass.
+  IlmTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests/Unit
+    dependencies:
+      - target: IlmMinAlKitab
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.pharmjeed.ilmminalkitab.tests
+        CODE_SIGN_STYLE: Automatic
+  IlmUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Tests/UI
+    dependencies:
+      - target: IlmMinAlKitab
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.pharmjeed.ilmminalkitab.uitests
+        TEST_TARGET_NAME: IlmMinAlKitab
+        CODE_SIGN_STYLE: Automatic
 schemes:
   IlmMinAlKitab:
     build:
       targets:
         IlmMinAlKitab: all
+    test:
+      config: Debug
+      targets:
+        - IlmTests
+        - IlmUITests
     run:
       config: Debug

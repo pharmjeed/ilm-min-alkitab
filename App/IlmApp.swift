@@ -125,6 +125,7 @@ struct MainTabView: View {
             if let id = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String { SpotlightIndex.open(id, nav) }
         }
         .task { await SpotlightIndex.refresh() }
+        .task { await NotificationTapProbe.scheduleIfRequested() }
         // a downloaded version waits while its pages are open
         .onChange(of: nav.homePath) { _, _ in
             Task { await PackSync.shared.activateReady(force: false) }
