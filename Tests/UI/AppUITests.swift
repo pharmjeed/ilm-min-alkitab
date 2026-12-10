@@ -36,15 +36,15 @@ final class AppUITests: XCTestCase {
         }
     }
 
-    /// The four sections, their first pages and the three tabs.
+    /// The four sections and their first pages (a fresh launch for each), then the three tabs.
     func testEverySectionAndTab() {
-        let app = launch()
         for key in ["names", "sunan", "qawl", "shaytan"] {
+            let app = launch()
             let card = app.descendants(matching: .any)["home.\(key)"]
-            if !card.waitForExistence(timeout: 15) { scroll(app, 1) }
+            if !card.waitForExistence(timeout: 15) { for _ in 0..<2 { app.swipeUp() } }
             XCTAssertTrue(card.waitForExistence(timeout: 15), "بطاقة القسم \(key) غير ظاهرة في الرئيسية")
             card.tap()
-            sleep(4)   // the downloaded sections load their index
+            sleep(5)   // the downloaded sections load their index
             assertAlive(app, "فتح القسم \(key)")
             scroll(app)
             assertAlive(app, "التمرير في القسم \(key)")
@@ -59,7 +59,9 @@ final class AppUITests: XCTestCase {
             }
             backHome(app)
             assertAlive(app, "الرجوع من القسم \(key)")
+            app.terminate()
         }
+        let app = launch()
         for tab in ["محفوظاتي", "المزيد", "الرئيسية"] {
             let b = app.tabBars.buttons[tab]
             XCTAssertTrue(b.waitForExistence(timeout: 10), "التبويب \(tab) غير ظاهر")

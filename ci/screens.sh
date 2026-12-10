@@ -19,15 +19,17 @@ mkdir -p "$OUT"
 REPORTS=~/Library/Logs/DiagnosticReports
 before=$(ls "$REPORTS" 2>/dev/null | grep -c "IlmMinAlKitab" || true)
 failed=()
-running () { xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -q "UIKitApplication:$BID"; }
+# the simulator's apps are processes of this Mac: is the app's process alive?
+running () { pgrep -f "IlmMinAlKitab.app/IlmMinAlKitab" >/dev/null; }
 # routes.txt line: name|launch arguments[|seconds to wait before the screenshot, default 5]
 shot () {
   local name=$1 wait=$2; shift 2
   xcrun simctl terminate "$UDID" "$BID" >/dev/null 2>&1 || true
   # a freshly booted simulator may refuse the first launches («Waiting on System App»): retry
   local n=0
-  until xcrun simctl launch "$UDID" "$BID" "$@" >/dev/null 2>&1; do
-    n=$((n + 1)); [ "$n" -ge 4 ] && { echo "::error::could not launch the app for $name"; failed+=("$name"); return 0; }
+  until xcrun simctl launch "$UDID" "$BID" "$@" > launch.err 2>&1; do
+    n=$((n + 1)); [ "$n" -ge 4 ] && { echo "::error::could not launch the app for $name: $(tail -3 launch.err | tr '
+' ' ')"; failed+=("$name"); return 0; }
     sleep 15
   done
   sleep "$wait"
