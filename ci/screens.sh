@@ -12,6 +12,7 @@ xcrun simctl bootstatus "$UDID" -b
 xcrun simctl ui "$UDID" appearance dark
 xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 || true
 xcrun simctl install "$UDID" "$APP"
+sleep 20   # let the simulator settle after booting
 OUT=${OUT:-shots}
 ROUTES=${ROUTES:-ci/routes.txt}
 mkdir -p "$OUT"
@@ -23,7 +24,12 @@ running () { xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -q "UI
 shot () {
   local name=$1 wait=$2; shift 2
   xcrun simctl terminate "$UDID" "$BID" >/dev/null 2>&1 || true
-  xcrun simctl launch "$UDID" "$BID" "$@" >/dev/null
+  # a freshly booted simulator may refuse the first launches («Waiting on System App»): retry
+  local n=0
+  until xcrun simctl launch "$UDID" "$BID" "$@" >/dev/null 2>&1; do
+    n=$((n + 1)); [ "$n" -ge 4 ] && { echo "::error::could not launch the app for $name"; failed+=("$name"); return 0; }
+    sleep 15
+  done
   sleep "$wait"
   xcrun simctl io "$UDID" screenshot "$OUT/$name.png" >/dev/null
   if running; then echo "shot $name"; else echo "CRASH $name"; failed+=("$name"); fi

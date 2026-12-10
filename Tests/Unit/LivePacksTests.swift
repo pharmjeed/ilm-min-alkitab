@@ -56,7 +56,8 @@ final class LivePacksTests: XCTestCase {
     func cut(_ text: AttributedString, _ label: String) {
         let pieces = LongText.split(text)
         let joined = pieces.reduce(into: AttributedString()) { $0 += $1 }
-        XCTAssertEqual(String(joined.characters), String(text.characters), label)
+        XCTAssertEqual(String(joined.characters), String(text.characters), "النص تغيّر بعد التقطيع: \(label)")
+        XCTAssertEqual(LongText.colours(joined), LongText.colours(text), "الألوان تغيّرت بعد التقطيع: \(label)")
         for p in pieces { _ = LongText.drawn(p) }
     }
 

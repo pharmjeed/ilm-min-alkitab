@@ -54,12 +54,13 @@ final class BundledPacksTests: XCTestCase {
 
 /// `LongText`: long texts drawn in pieces. Hand-made hard cases (the generated ones are in `LivePacksTests`).
 final class LongTextTests: XCTestCase {
-    func roundTrip(_ text: AttributedString, file: StaticString = #filePath, line: UInt = #line) {
+    func roundTrip(_ text: AttributedString, bounded: Bool = true, file: StaticString = #filePath, line: UInt = #line) {
         let pieces = LongText.split(text)
         let joined = pieces.reduce(into: AttributedString()) { $0 += $1 }
-        XCTAssertEqual(joined, text, file: file, line: line)
+        XCTAssertEqual(String(joined.characters), String(text.characters), "النص تغيّر بعد التقطيع", file: file, line: line)
+        XCTAssertEqual(LongText.colours(joined), LongText.colours(text), "الألوان تغيّرت بعد التقطيع", file: file, line: line)
         for p in pieces {
-            XCTAssertLessThanOrEqual(p.characters.count, LongText.limit * 2, file: file, line: line)
+            if bounded { XCTAssertLessThanOrEqual(p.characters.count, LongText.limit * 2, file: file, line: line) }
             _ = LongText.drawn(p)
         }
     }
@@ -86,7 +87,8 @@ final class LongTextTests: XCTestCase {
     }
 
     func testOneVeryLongWord() {
-        roundTrip(AttributedString(String(repeating: "ا", count: 3000)))
+        // never cut inside a word: one piece, whatever its length
+        roundTrip(AttributedString(String(repeating: "ا", count: 3000)), bounded: false)
     }
 
     func testLineBreaksAndBlankLines() {

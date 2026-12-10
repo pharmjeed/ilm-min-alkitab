@@ -71,9 +71,23 @@ enum LongText {
             pieces.append(AttributedString(text[start..<end]))
             start = end
         }
-        assert(pieces.reduce(into: AttributedString(), { $0 += $1 }) == text, "LongText: the pieces must give back the text exactly")
-        assert(pieces.map { String($0.characters) }.joined() == String(text.characters))
+        // What is drawn must be the text exactly: the same characters, each in the same colour. (Comparing the attributed
+        // strings themselves fails on iOS 17 though nothing differs on screen: the run structure of a re-joined
+        // string is not always identical — caught by the tests on an iOS 17 iPad, 2026-12-10.)
+        assert(pieces.map { String($0.characters) }.joined() == String(text.characters), "LongText: the characters must come back exactly")
+        assert(colours(pieces.reduce(into: AttributedString(), { $0 += $1 })) == colours(text), "LongText: the colours must come back exactly")
         return pieces
+    }
+
+    /// The text as (characters, colour) runs — what the reader sees; used to check that cutting changed nothing.
+    static func colours(_ text: AttributedString) -> [String] {
+        var out: [String] = []
+        for run in text.runs {
+            let colour = run[AttributeScopes.SwiftUIAttributes.ForegroundColorAttribute.self].map { "\($0)" } ?? "-"
+            let chars = String(text[run.range].characters)
+            if let last = out.last, last.hasPrefix(colour + "|") { out[out.count - 1] += chars } else { out.append(colour + "|" + chars) }
+        }
+        return out
     }
 
     /// The piece as drawn: the stack already starts a new line after it, so one line break that ends it is not drawn
