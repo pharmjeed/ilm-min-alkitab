@@ -109,9 +109,14 @@ final class AppUITests: XCTestCase {
         // slowly down until the tabs are pinned, then further through the cards
         for i in 0..<8 { app.swipeUp(velocity: .slow); if i % 2 == 1 { answers("التمرير \(i)") } }
         // the tabs while pinned
+        // (the bar is on the page and, once scrolled past, again over it: tap the one on screen)
         for label in ["ماذا يعلّمني", "متى أستحضره", "في السنة", "الآيات"] {
-            let b = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
-            if b.waitForExistence(timeout: 5) && b.isHittable { b.tap(); sleep(1); answers("الضغط على تبويب \(label)") }
+            let all = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label))
+            _ = all.firstMatch.waitForExistence(timeout: 5)
+            let b = all.allElementsBoundByIndex.first { $0.isHittable }
+            XCTAssertNotNil(b, "تبويب \(label) غير ظاهر على الشاشة")
+            b?.tap(); sleep(1); answers("الضغط على تبويب \(label)")
+            if label != "الآيات" { for _ in 0..<2 { app.swipeUp(velocity: .slow) } }
         }
         // the card's buttons
         for _ in 0..<4 { app.swipeUp(velocity: .slow) }

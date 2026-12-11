@@ -16,6 +16,12 @@ struct NamePageView: View {
     }
 }
 
+/// Where the name page's tab bar is, relative to the top of the page's scroll view.
+private struct TabBarTop: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
 /// Names with more positions than this are browsed per surah (e.g. «الله»).
 private let bigNameThreshold = 80
 /// Inside a big name, a surah with more positions than this is split into parts.
@@ -42,6 +48,8 @@ private struct NamePageContent: View {
     @State private var tab: NameTab
     @State private var surah: Int
     @State private var part: Int
+    /// The tab bar has scrolled past the top: its copy is shown over the page.
+    @State private var pinned = false
 
     init(detail: NameDetail, initialTab: NameTab?, focus: Int?) {
         self.detail = detail
@@ -90,32 +98,43 @@ private struct NamePageContent: View {
     var body: some View {
         let t = Theme(scheme)
         ScrollViewReader { proxy in
+            // A plain stack, and the tabs kept at the top by a copy laid over the page once the real bar has scrolled
+            // past. The page used a LazyVStack with a pinned section header for this: on iPhone its layout could loop
+            // for ever while scrolling the verse cards — the screen froze (owner 2026-12-11 on «العزيز الحميد»; caught by
+            // the UI test, and the hang sample showed LazySubviewPlacements placing again and again). It also left a
+            // blank page when a short tab replaced a long one deep down.
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                VStack(alignment: .leading, spacing: 0) {
                     NameHero(detail: detail).padding(.horizontal, 16).padding(.top, 8)
                     SituationChips(detail: detail).padding(.horizontal, 16).padding(.top, 24).id("chips")
                     Color.clear.frame(height: 1).id("tabsTop")
-                    Section {
-                        tabContent(t, proxy: proxy)
-                            .padding(.horizontal, 16)
-                            .padding(.top, 24)
-                    } header: {
-                        // the gap above the bar is part of the pinned header: give it the page colour, or the cards
-                        // scrolling under it show through a strip between the title and the tabs
-                        tabBar(t, proxy: proxy).padding(.top, 24).background(t.bg)
-                    }
+                    tabBar(t, proxy: proxy)
+                        .background(GeometryReader { g in
+                            Color.clear.preference(key: TabBarTop.self, value: g.frame(in: .named("namePage")).minY)
+                        })
+                        .padding(.top, 23)
+                    tabContent(t, proxy: proxy)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 24)
                     PrevNext(id: detail.id).padding(.horizontal, 16).padding(.top, 40).padding(.bottom, 32)
                 }
             }
-            // Switching tabs deep down a long tab (the verses) to a short one left the lazy stack scrolled far below its
-            // new content: a blank page with no tabs to go back (found by the UI test, 2026-12-11, after the owner's
-            // report). The new tab opens at its start, the tabs at the top.
+            .coordinateSpace(name: "namePage")
+            // only a change of side sets the state, so scrolling does not redraw the page
+            .onPreferenceChange(TabBarTop.self) { y in
+                let p = y < 0
+                if p != pinned { pinned = p }
+            }
+            .overlay(alignment: .top) {
+                if pinned { tabBar(t, proxy: proxy) }
+            }
+            // a tab chosen from the pinned bar opens at its start, with the tabs at the top
             .onChange(of: tab) { _, _ in
-                DispatchQueue.main.async { proxy.scrollTo("tabsTop", anchor: .top) }
+                if pinned { DispatchQueue.main.async { proxy.scrollTo("tabsTop", anchor: .top) } }
             }
             .task {
                 if let f = focus {
-                    // the outer stack is lazy: reach the tabs first so the cards exist, then the card itself
+                    // reach the tabs first, then the card itself
                     try? await Task.sleep(nanoseconds: 300_000_000)
                     proxy.scrollTo("chips", anchor: .top)
                     try? await Task.sleep(nanoseconds: 300_000_000)
@@ -155,8 +174,6 @@ private struct NamePageContent: View {
             }
             .padding(.horizontal, 16).padding(.vertical, 8)
         }
-        // only when the open tab is not the first: the pinned header appears again and again while scrolling, and
-        // scrolling the bar each time is needless work during the page's own scroll
         .onAppear { if tab != tabs.first?.key { tabsProxy.scrollTo(tab, anchor: .center) } }
         .onChange(of: tab) { _, k in withAnimation { tabsProxy.scrollTo(k, anchor: .center) } }
         }
