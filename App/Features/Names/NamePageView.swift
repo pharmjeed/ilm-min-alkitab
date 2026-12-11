@@ -94,6 +94,7 @@ private struct NamePageContent: View {
                 LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                     NameHero(detail: detail).padding(.horizontal, 16).padding(.top, 8)
                     SituationChips(detail: detail).padding(.horizontal, 16).padding(.top, 24).id("chips")
+                    Color.clear.frame(height: 1).id("tabsTop")
                     Section {
                         tabContent(t, proxy: proxy)
                             .padding(.horizontal, 16)
@@ -105,6 +106,12 @@ private struct NamePageContent: View {
                     }
                     PrevNext(id: detail.id).padding(.horizontal, 16).padding(.top, 40).padding(.bottom, 32)
                 }
+            }
+            // Switching tabs deep down a long tab (the verses) to a short one left the lazy stack scrolled far below its
+            // new content: a blank page with no tabs to go back (found by the UI test, 2026-12-11, after the owner's
+            // report). The new tab opens at its start, the tabs at the top.
+            .onChange(of: tab) { _, _ in
+                DispatchQueue.main.async { proxy.scrollTo("tabsTop", anchor: .top) }
             }
             .task {
                 if let f = focus {
