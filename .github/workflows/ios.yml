@@ -43,7 +43,6 @@ jobs:
           echo "UDID=$udid" >> "$GITHUB_ENV"
           xcrun simctl list devices | grep "$udid"
       - name: Unit tests
-        if: matrix.device != 'ipad'
         run: |
           run=$(find build/Build/Products -maxdepth 1 -name '*.xctestrun' | head -1)
           xcodebuild test-without-building -xctestrun "$run" -destination "id=$UDID" -only-testing:IlmTests \
@@ -51,7 +50,7 @@ jobs:
             || { grep -E "error:|failed|Test Case .* failed|XCTAssert" unit.log | head -80; tail -30 unit.log; exit 1; }
           grep -E "Executed [0-9]+ test" unit.log | tail -1
       - name: UI tests
-        if: ${{ !cancelled() && steps.sim.outcome == 'success' && matrix.device != 'ipad' }}
+        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
         run: |
           run=$(find build/Build/Products -maxdepth 1 -name '*.xctestrun' | head -1)
           xcodebuild test-without-building -xctestrun "$run" -destination "id=$UDID" -only-testing:IlmUITests \
