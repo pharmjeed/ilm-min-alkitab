@@ -63,7 +63,9 @@ final class AppUITests: XCTestCase {
         }
         let app = launch()
         for tab in ["محفوظاتي", "المزيد", "الرئيسية"] {
-            let b = app.tabBars.buttons[tab]
+            // iPad on iOS 18+ shows the tabs as a bar at the top, not in a tab bar at the bottom
+            let inBar = app.tabBars.buttons[tab]
+            let b = inBar.waitForExistence(timeout: 5) ? inBar : app.buttons[tab].firstMatch
             XCTAssertTrue(b.waitForExistence(timeout: 10), "التبويب \(tab) غير ظاهر")
             b.tap()
             sleep(2)
