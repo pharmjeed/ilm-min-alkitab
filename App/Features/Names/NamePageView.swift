@@ -16,12 +16,6 @@ struct NamePageView: View {
     }
 }
 
-/// Where the name page's tab bar is, relative to the top of the page's scroll view.
-private struct TabBarTop: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
-}
-
 /// Names with more positions than this are browsed per surah (e.g. «الله»).
 private let bigNameThreshold = 80
 /// Inside a big name, a surah with more positions than this is split into parts.
@@ -109,21 +103,16 @@ private struct NamePageContent: View {
                     SituationChips(detail: detail).padding(.horizontal, 16).padding(.top, 24).id("chips")
                     Color.clear.frame(height: 1).id("tabsTop")
                     tabBar(t, proxy: proxy)
-                        .background(GeometryReader { g in
-                            Color.clear.preference(key: TabBarTop.self, value: g.frame(in: .named("namePage")).minY)
-                        })
+                        // only a change of side sets the state, so scrolling does not redraw the page
+                        .onGeometryChange(for: Bool.self) { g in g.frame(in: .scrollView).minY < 0 } action: { p in
+                            if p != pinned { pinned = p }
+                        }
                         .padding(.top, 23)
                     tabContent(t, proxy: proxy)
                         .padding(.horizontal, 16)
                         .padding(.top, 24)
                     PrevNext(id: detail.id).padding(.horizontal, 16).padding(.top, 40).padding(.bottom, 32)
                 }
-            }
-            .coordinateSpace(name: "namePage")
-            // only a change of side sets the state, so scrolling does not redraw the page
-            .onPreferenceChange(TabBarTop.self) { y in
-                let p = y < 0
-                if p != pinned { pinned = p }
             }
             .overlay(alignment: .top) {
                 if pinned { tabBar(t, proxy: proxy) }
