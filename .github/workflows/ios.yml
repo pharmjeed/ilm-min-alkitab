@@ -53,9 +53,11 @@ jobs:
         if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
         run: |
           run=$(find build/Build/Products -maxdepth 1 -name '*.xctestrun' | head -1)
+          bash ci/hangwatch.sh &
           xcodebuild test-without-building -xctestrun "$run" -destination "id=$UDID" -only-testing:IlmUITests \
             -resultBundlePath results/ui.xcresult > ui.log 2>&1 \
-            || { grep -E "error:|failed|Test Case .* failed" ui.log | head -80; tail -30 ui.log; exit 1; }
+            || { touch hangs/.stop; grep -E "error:|failed|Test Case .* failed" ui.log | head -80; tail -30 ui.log; exit 1; }
+          touch hangs/.stop
           grep -E "Executed [0-9]+ test" ui.log | tail -1
       - name: Screens
         if: ${{ !cancelled() && steps.sim.outcome == 'success' && matrix.device == 'iphone' }}
@@ -74,5 +76,6 @@ jobs:
             build.log
             unit.log
             ui.log
+            hangs/
             results/
           if-no-files-found: ignore
