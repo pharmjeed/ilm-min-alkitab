@@ -216,6 +216,7 @@ enum Route {
         case "name20pray": return [.names, .n(.name(20, tab: .pray))]
         case "name20sunnah": return [.names, .n(.name(20, tab: .sunnah))]
         case "name1": return [.names, .n(.name(1))]
+        case "name134": return [.names, .n(.name(134))]   // «العزيز الحميد» — the freeze of 2026-12-11
         case "allnames": return [.names, .n(.allNames())]
         case "namecat": return [.names, .n(.allNames()), .n(.nameCategory("أسماء الألوهية"))]
         case "namecat2": return [.names, .n(.allNames()), .n(.nameCategory("توابع الأسماء الحسنى"))]

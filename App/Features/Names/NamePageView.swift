@@ -99,7 +99,9 @@ private struct NamePageContent: View {
                             .padding(.horizontal, 16)
                             .padding(.top, 24)
                     } header: {
-                        tabBar(t, proxy: proxy).padding(.top, 24)
+                        // the gap above the bar is part of the pinned header: give it the page colour, or the cards
+                        // scrolling under it show through a strip between the title and the tabs
+                        tabBar(t, proxy: proxy).padding(.top, 24).background(t.bg)
                     }
                     PrevNext(id: detail.id).padding(.horizontal, 16).padding(.top, 40).padding(.bottom, 32)
                 }
@@ -146,7 +148,9 @@ private struct NamePageContent: View {
             }
             .padding(.horizontal, 16).padding(.vertical, 8)
         }
-        .onAppear { tabsProxy.scrollTo(tab, anchor: .center) }
+        // only when the open tab is not the first: the pinned header appears again and again while scrolling, and
+        // scrolling the bar each time is needless work during the page's own scroll
+        .onAppear { if tab != tabs.first?.key { tabsProxy.scrollTo(tab, anchor: .center) } }
         .onChange(of: tab) { _, k in withAnimation { tabsProxy.scrollTo(k, anchor: .center) } }
         }
         .background(t.bg)

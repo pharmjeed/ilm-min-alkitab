@@ -92,6 +92,51 @@ final class AppUITests: XCTestCase {
         }
     }
 
+    /// The freeze of 2026-12-11 on «العزيز الحميد»: the tabs pinned at the top while scrolling the verse cards, then
+    /// nothing moved. The owner's path, step by step; after each step the page must still answer (a hung app fails
+    /// the tap itself: XCTest waits for the app to become idle and gives up).
+    func testNamePagePinnedTabsStayResponsive() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-onboarded", "YES", "-route", "name134"]
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
+        sleep(4)
+        func answers(_ step: String) {
+            assertAlive(app, step)
+            let verses = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "الآيات")).firstMatch
+            XCTAssertTrue(verses.waitForExistence(timeout: 10), "الصفحة لا تستجيب بعد: \(step)")
+        }
+        // slowly down until the tabs are pinned, then further through the cards
+        for i in 0..<8 { app.swipeUp(velocity: .slow); if i % 2 == 1 { answers("التمرير \(i)") } }
+        // the tabs while pinned
+        for label in ["ماذا يعلّمني", "متى أستحضره", "في السنة", "الآيات"] {
+            let b = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
+            if b.waitForExistence(timeout: 5) && b.isHittable { b.tap(); sleep(1); answers("الضغط على تبويب \(label)") }
+        }
+        // the card's buttons
+        for _ in 0..<4 { app.swipeUp(velocity: .slow) }
+        for label in ["نسخ الآية", "احفظ"] {
+            let b = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
+            if b.waitForExistence(timeout: 5) && b.isHittable { b.tap(); sleep(1); answers("زر \(label)") }
+        }
+        let share = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "مشاركة")).firstMatch
+        if share.waitForExistence(timeout: 5) && share.isHittable {
+            share.tap(); sleep(3)
+            app.swipeDown(velocity: .fast); sleep(2)   // close the share sheet
+            answers("زر المشاركة")
+        }
+        // the situation chip and back
+        let chip = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "›")).firstMatch
+        if chip.waitForExistence(timeout: 5) && chip.isHittable {
+            chip.tap(); sleep(3); assertAlive(app, "فتح الموقف")
+            app.navigationBars.buttons.element(boundBy: 0).tap(); sleep(2)
+            answers("الرجوع من الموقف")
+        }
+        // fast up and down many times with the tabs pinned
+        for _ in 0..<3 { scroll(app, 4) }
+        answers("التمرير السريع")
+    }
+
     /// Rotating the device on the heaviest pages (iPad and iPhone).
     func testRotation() {
         let app = launch()
