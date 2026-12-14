@@ -1,0 +1,52 @@
+name: App Store screenshots
+# Manual: the store screenshots at Apple's required sizes — iPhone 6.9" (Pro Max) and iPad 13" — dark appearance.
+on:
+  workflow_dispatch:
+jobs:
+  shots:
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iphone, ipad]
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          brew install xcodegen
+          bash ci/select-xcode.sh
+      - name: Widget positions
+        run: python3 ci/widget-verses.py
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build for testing
+        run: |
+          xcodebuild -project IlmMinAlKitab.xcodeproj -scheme IlmMinAlKitab -sdk iphonesimulator \
+            -configuration Debug -derivedDataPath build -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build-for-testing > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -80; exit 1; }
+      - name: Simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | KIND=${{ matrix.device }} python3 -c '
+          import json,os,sys
+          d=json.load(sys.stdin)["devices"]; k=os.environ["KIND"]
+          ok=(lambda n: n.startswith("iPhone") and "Pro Max" in n) if k=="iphone" else (lambda n: n.startswith("iPad Pro 13"))
+          c=[x for r,v in sorted(d.items()) if "iOS" in r for x in v if ok(x["name"])]
+          print(c[-1]["udid"] if c else "")')
+          [ -n "$udid" ] || { xcrun simctl list devices available; exit 1; }
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl list devices | grep "$udid"
+      - name: Unit tests (also readies the simulator to open the app)
+        run: |
+          run=$(find build/Build/Products -maxdepth 1 -name '*.xctestrun' | head -1)
+          xcodebuild test-without-building -xctestrun "$run" -destination "id=$UDID" -only-testing:IlmTests > unit.log 2>&1 || true
+      - name: Screens
+        run: ROUTES=ci/routes-store.txt OUT=store-${{ matrix.device }} bash ci/screens.sh
+      - name: Sizes
+        if: always()
+        run: for f in store-${{ matrix.device }}/*.png; do sips -g pixelWidth -g pixelHeight "$f" | tail -2 | tr '\n' ' '; echo " $f"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store-${{ matrix.device }}
+          path: store-${{ matrix.device }}/
