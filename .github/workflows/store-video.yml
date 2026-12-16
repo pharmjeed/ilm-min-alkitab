@@ -41,11 +41,14 @@ jobs:
       - name: Record the walkthrough
         run: |
           run=$(find build/Build/Products -maxdepth 1 -name '*.xctestrun' | head -1)
+          TEST_RUNNER_STORE_VIDEO=1 xcodebuild test-without-building -xctestrun "$run" -destination "id=$UDID" \
+            -only-testing:IlmUITests/StoreVideoTests > ui.log 2>&1 &
+          test=$!
+          # start recording only when the app itself is on screen (the test runner takes minutes to start)
+          until pgrep -f "IlmMinAlKitab.app/IlmMinAlKitab" > /dev/null; do sleep 0.5; done
           xcrun simctl io "$UDID" recordVideo --codec h264 --force raw.mp4 &
           rec=$!
-          sleep 3
-          TEST_RUNNER_STORE_VIDEO=1 xcodebuild test-without-building -xctestrun "$run" -destination "id=$UDID" \
-            -only-testing:IlmUITests/StoreVideoTests > ui.log 2>&1 || true
+          wait $test || true
           kill -INT $rec; wait $rec || true
           grep -E "Test Case|error:" ui.log | head -20
           # smaller file for the reply to App Review

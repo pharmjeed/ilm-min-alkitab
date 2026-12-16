@@ -59,23 +59,26 @@ final class StoreVideoTests: XCTestCase {
         section(app, "qawl", load: 12)
         section(app, "shaytan", load: 12)
 
-        // a Name page: browse the names, open one, its tabs, listen, save
-        let names = app.descendants(matching: .any)["home.names"]
-        if names.waitForExistence(timeout: 10) { names.tap(); sleep(4) }
-        tap(app, "تصفّح الأسماء", scrolls: 3, wait: 3)
-        tap(app, "الحليم الغفور", scrolls: 10, wait: 4)
-        browse(app, 1)
-        for tab in ["ماذا يعلّمني", "متى أدعو به", "الآيات"] { tap(app, tab, scrolls: 2, wait: 3) }
-        app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast); sleep(1)
-        if tap(app, "استمع", scrolls: 2, wait: 8) { _ = tap(app, "إيقاف", scrolls: 0, wait: 1) }
+        // a Name page (opened from its link), its tabs, listening, saving
+        app.terminate()
+        let page = XCUIApplication()
+        page.launchArguments = ["-onboarded", "YES", "-route", "name20"]
+        page.launch()
+        sleep(5)
+        browse(page, 1)
+        for _ in 0..<2 { page.swipeUp(velocity: .slow) }
+        for tab in ["ماذا يعلّمني", "متى أدعو به", "الآيات"] { tap(page, tab, scrolls: 2, wait: 3) }
+        for _ in 0..<4 { page.swipeDown(velocity: .fast) }
+        sleep(1)
+        if tap(page, "استمع", scrolls: 1, wait: 8) { _ = tap(page, "إيقاف", scrolls: 0, wait: 1) }
         // saving asks for the optional account: the sign-in sheet (Apple / Google), then close it
-        if tap(app, "احفظ", scrolls: 2, wait: 4) { app.swipeDown(velocity: .fast); sleep(2) }
+        if tap(page, "احفظ", scrolls: 1, wait: 4) { page.swipeDown(velocity: .fast); sleep(2) }
 
         // «More»: the account row while signed out
-        let more = app.tabBars.buttons["المزيد"]
+        let more = page.tabBars.buttons["المزيد"]
         if more.waitForExistence(timeout: 5) { more.tap(); sleep(2) }
-        browse(app, 2)
-        app.terminate()
+        browse(page, 2)
+        page.terminate()
 
         // signed in (Sign in with Apple), then deleting the account inside the app
         let signed = XCUIApplication()
