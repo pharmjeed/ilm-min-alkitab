@@ -70,7 +70,18 @@ final class Account {
         if let data = Keychain.load(), let s = try? JSONDecoder().decode(AuthSession.self, from: data) {
             session = s
         }
+        #if DEBUG
+        // The App Review screen recording (CI only): a signed-in account to show the account and its deletion.
+        if ProcessInfo.processInfo.arguments.contains("-ciDemoAccount") {
+            demo = true
+            session = AuthSession(accessToken: "demo", refreshToken: "demo", expiresAt: .distantFuture,
+                                  userId: "demo", email: "reviewer@example.com", provider: "apple")
+        }
+        #endif
     }
+    #if DEBUG
+    private var demo = false
+    #endif
 
     // MARK: Apple
 
@@ -173,6 +184,9 @@ final class Account {
     /// Deletes the account and everything it saved (Apple requires deletion inside the app).
     func deleteAccount() async -> Bool {
         errorText = nil
+        #if DEBUG
+        if demo { busy = true; try? await Task.sleep(nanoseconds: 800_000_000); busy = false; clearLocal(); return true }
+        #endif
         guard let token = await accessToken() else { return false }
         busy = true
         defer { busy = false }
