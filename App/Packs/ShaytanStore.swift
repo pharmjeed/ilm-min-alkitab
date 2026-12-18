@@ -139,23 +139,49 @@ actor ShaytanStore {
         return ix
     }
 
+    private static var prepared = false
+
+    /// The bundled snapshot's index, when the app has one.
+    private static func bundledIndex() -> ShaytanIndex? {
+        guard let u = SectionFiles.bundled(section, "index.json"), let ix = try? decode(ShaytanIndex.self, u) else { return nil }
+        return ix
+    }
+
+    /// The version in use opens at once from this device (the saved download, else the bundled snapshot); the manifest
+    /// is asked once per launch and a newer version is downloaded whole in the background for the next opening.
     private static func loadIndex() async throws -> ShaytanIndexData {
-        let saved = savedIndex()
+        if !prepared {
+            prepared = true
+            SectionFiles.prepare(section, savedKey: savedKey, root: root)
+        }
+        let current = savedIndex() ?? bundledIndex()
         do {
             let m = try await fetchManifest()
             if m.schema > PackDownloader.supportedSchema {
-                if let saved { return ShaytanIndexData(saved) }
+                if let current { return ShaytanIndexData(current) }
                 throw ShaytanError.tooNew
             }
-            if let saved, saved.version == m.version { return ShaytanIndexData(saved) }
+            if let current {
+                // a newer version, or the saved one with files still missing (fetched page by page by an older build)
+                if current.version != m.version || UserDefaults.standard.string(forKey: savedKey) == current.version { complete(m) }
+                return ShaytanIndexData(current)
+            }
             let fresh = try await downloadIndex(m)
             UserDefaults.standard.set(fresh.version, forKey: savedKey)
-            deleteVersions(keeping: fresh.version)
+            complete(m)
             return ShaytanIndexData(fresh)
         } catch {
-            if let saved { return ShaytanIndexData(saved) }
+            if let current { return ShaytanIndexData(current) } // offline: the version on this device as it is
             throw (error as? ShaytanError) ?? .network
         }
+    }
+
+    private static func complete(_ m: SectionManifest) {
+        SectionFiles.complete(section, m, savedKey: savedKey, root: root,
+                              fetch: { f, into in
+                                  _ = try await fetch(version: m.version, file: f.file, bytes: f.bytes, sha256: f.sha256, into: into)
+                              },
+                              checkIndex: { u in (try? decode(ShaytanIndex.self, u))?.version == m.version })
     }
 
     private static func fetchManifest() async throws -> SectionManifest {
@@ -214,12 +240,6 @@ actor ShaytanStore {
         return dest
     }
 
-    private static func deleteVersions(keeping version: String) {
-        let fm = FileManager.default
-        guard let items = try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else { return }
-        for u in items where u.lastPathComponent != version { try? fm.removeItem(at: u) }
-    }
-
     private func forget(_ error: Error) -> Error {
         // the version in use is no longer served: ask the manifest again on the next try
         if (error as? ShaytanError) == .notPublished {
@@ -241,8 +261,8 @@ actor ShaytanStore {
             guard let ref = ix.chunkRef(file) else { throw ShaytanError.invalid }
             let version = ix.index.version
             task = Task.detached(priority: .userInitiated) {
-                let local = Self.dir(version).appendingPathComponent(file)
-                if let chunk = try? Self.decode(ShaytanChunk.self, local), chunk.version == version { return chunk.items }
+                if let local = SectionFiles.local(Self.section, version, file, in: Self.dir(version)),
+                   let chunk = try? Self.decode(ShaytanChunk.self, local), chunk.version == version { return chunk.items }
                 let url = try await Self.fetch(version: version, file: file, bytes: ref.bytes, sha256: ref.sha256,
                                                into: Self.dir(version))
                 guard let chunk = try? Self.decode(ShaytanChunk.self, url), chunk.version == version else {
@@ -304,9 +324,7 @@ actor ShaytanStore {
         } else {
             let version = ix.index.version
             task = Task.detached(priority: .userInitiated) {
-                let local = Self.dir(version).appendingPathComponent(ref.file)
-                if let size = ((try? FileManager.default.attributesOfItem(atPath: local.path))?[.size] as? NSNumber)?.int64Value,
-                   size == ref.bytes {
+                if let local = SectionFiles.local(Self.section, version, ref.file, in: Self.dir(version), bytes: ref.bytes) {
                     return local
                 }
                 return try await Self.fetch(version: version, file: ref.file, bytes: ref.bytes, sha256: ref.sha256,

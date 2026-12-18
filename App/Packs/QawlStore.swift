@@ -124,23 +124,49 @@ actor QawlStore {
         return ix
     }
 
+    private static var prepared = false
+
+    /// The bundled snapshot's index, when the app has one.
+    private static func bundledIndex() -> QawlIndex? {
+        guard let u = SectionFiles.bundled(section, "index.json"), let ix = try? decode(QawlIndex.self, u) else { return nil }
+        return ix
+    }
+
+    /// The version in use opens at once from this device (the saved download, else the bundled snapshot); the manifest
+    /// is asked once per launch and a newer version is downloaded whole in the background for the next opening.
     private static func loadIndex() async throws -> QawlIndexData {
-        let saved = savedIndex()
+        if !prepared {
+            prepared = true
+            SectionFiles.prepare(section, savedKey: savedKey, root: root)
+        }
+        let current = savedIndex() ?? bundledIndex()
         do {
             let m = try await fetchManifest()
             if m.schema > PackDownloader.supportedSchema {
-                if let saved { return QawlIndexData(saved) }
+                if let current { return QawlIndexData(current) }
                 throw QawlError.tooNew
             }
-            if let saved, saved.version == m.version { return QawlIndexData(saved) }
+            if let current {
+                // a newer version, or the saved one with files still missing (fetched page by page by an older build)
+                if current.version != m.version || UserDefaults.standard.string(forKey: savedKey) == current.version { complete(m) }
+                return QawlIndexData(current)
+            }
             let fresh = try await downloadIndex(m)
             UserDefaults.standard.set(fresh.version, forKey: savedKey)
-            deleteVersions(keeping: fresh.version)
+            complete(m)
             return QawlIndexData(fresh)
         } catch {
-            if let saved { return QawlIndexData(saved) } // offline: the saved version as it is
+            if let current { return QawlIndexData(current) } // offline: the version on this device as it is
             throw (error as? QawlError) ?? .network
         }
+    }
+
+    private static func complete(_ m: SectionManifest) {
+        SectionFiles.complete(section, m, savedKey: savedKey, root: root,
+                              fetch: { f, into in
+                                  _ = try await fetch(version: m.version, file: f.file, bytes: f.bytes, sha256: f.sha256, into: into)
+                              },
+                              checkIndex: { u in (try? decode(QawlIndex.self, u))?.version == m.version })
     }
 
     private static func fetchManifest() async throws -> SectionManifest {
@@ -198,12 +224,6 @@ actor QawlStore {
         return dest
     }
 
-    private static func deleteVersions(keeping version: String) {
-        let fm = FileManager.default
-        guard let items = try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else { return }
-        for u in items where u.lastPathComponent != version { try? fm.removeItem(at: u) }
-    }
-
     // MARK: parts
 
     private func part(_ file: String, _ ix: QawlIndexData) async throws -> [QawlItem] {
@@ -214,8 +234,8 @@ actor QawlStore {
             guard let ref = ix.chunkRef(file) else { throw QawlError.invalid }
             let version = ix.index.version
             task = Task.detached(priority: .userInitiated) {
-                let local = Self.dir(version).appendingPathComponent(file)
-                if let chunk = try? Self.decode(QawlChunk.self, local), chunk.version == version { return chunk.items }
+                if let local = SectionFiles.local(Self.section, version, file, in: Self.dir(version)),
+                   let chunk = try? Self.decode(QawlChunk.self, local), chunk.version == version { return chunk.items }
                 let url = try await Self.fetch(version: version, file: file, bytes: ref.bytes, sha256: ref.sha256,
                                                into: Self.dir(version))
                 guard let chunk = try? Self.decode(QawlChunk.self, url), chunk.version == version else {

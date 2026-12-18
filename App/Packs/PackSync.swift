@@ -199,6 +199,12 @@ final class PackSync: ObservableObject {
         if checkedThisLaunch, let last = lastCheck, Date().timeIntervalSince(last) < 12 * 3600 { return }
         checkedThisLaunch = true
         await check(userInitiated: false)
+        // «ماذا أقول؟» and «الشيطان» (not part of this sync): their index is read once per launch, which also downloads
+        // a newer version whole in the background so the sections keep working without a network
+        Task.detached(priority: .utility) {
+            _ = try? await QawlStore.shared.index()
+            _ = try? await ShaytanStore.shared.index()
+        }
     }
 
     func check(userInitiated: Bool) async {

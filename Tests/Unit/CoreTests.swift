@@ -39,6 +39,33 @@ final class BundledPacksTests: XCTestCase {
         }
     }
 
+    /// «ماذا أقول؟» and «الشيطان» ship whole too (owner 2026-12-18: «ابغاه يشتغل حتى بدون انترنت»): every file their
+    /// index names is in the app and decodes, so no page of theirs needs the network.
+    func testQawlPackIsCompleteInTheApp() throws {
+        let ixURL = try XCTUnwrap(SectionFiles.bundled("qawl", "index.json"), "«ماذا أقول؟» ليس في التطبيق")
+        let ix = try JSONDecoder().decode(QawlIndex.self, from: Data(contentsOf: ixURL))
+        XCTAssertEqual(SectionFiles.bundledVersion("qawl"), ix.version)
+        XCTAssertFalse(ix.states.isEmpty)
+        for c in ix.chunks {
+            let u = try XCTUnwrap(SectionFiles.bundled("qawl", c.file), c.file)
+            let chunk = try JSONDecoder().decode(QawlChunk.self, from: Data(contentsOf: u))
+            XCTAssertEqual(chunk.version, ix.version, c.file)
+        }
+        for st in ix.states { for f in st.chunks { XCTAssertNotNil(SectionFiles.bundled("qawl", f), f) } }
+    }
+
+    func testShaytanPackIsCompleteInTheApp() throws {
+        let ixURL = try XCTUnwrap(SectionFiles.bundled("shaytan", "index.json"), "«الشيطان» ليس في التطبيق")
+        let ix = try JSONDecoder().decode(ShaytanIndex.self, from: Data(contentsOf: ixURL))
+        XCTAssertEqual(SectionFiles.bundledVersion("shaytan"), ix.version)
+        for c in ix.chunks {
+            let u = try XCTUnwrap(SectionFiles.bundled("shaytan", c.file), c.file)
+            let chunk = try JSONDecoder().decode(ShaytanChunk.self, from: Data(contentsOf: u))
+            XCTAssertEqual(chunk.version, ix.version, c.file)
+        }
+        for (_, ref) in ix.extras { XCTAssertNotNil(SectionFiles.bundled("shaytan", ref.file), ref.file) }
+    }
+
     func testRepositoriesLoad() {
         XCTAssertNotNil(NamesRepo.shared.index, "فهرس الأسماء لم يُقرأ")
         XCTAssertNotNil(SunanRepo.shared.index, "فهرس السنن لم يُقرأ")
