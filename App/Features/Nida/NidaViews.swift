@@ -53,7 +53,13 @@ struct NidaHomeView: View {
                     NidaPlaceRow(place: place, chosen: NidaSettings.place != nil).padding(.top, 16)
                     NidaNextCard(planner: planner, settings: settings).padding(.top, 16)
                     ForEach(NidaText.groups, id: \.id) { g in
-                        let calls = store.calls.filter { $0.group == g.id }
+                        // the year's seasons by the nearest first; the day, week and month in their own order
+                        let calls = g.id == "year"
+                            ? store.calls.filter { $0.group == g.id }.sorted {
+                                (planner.next($0, shift: settings[$0.id]?.shift ?? 0) ?? .distantFuture)
+                                    < (planner.next($1, shift: settings[$1.id]?.shift ?? 0) ?? .distantFuture)
+                            }
+                            : store.calls.filter { $0.group == g.id }
                         if !calls.isEmpty {
                             Text(g.title).font(AppFont.serif(22)).foregroundStyle(t.gold)
                                 .padding(.top, 28).padding(.bottom, 10)
