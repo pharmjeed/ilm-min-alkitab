@@ -3,7 +3,7 @@ import Observation
 
 /// The kinds of item the super admin can hide from everyone (platform `lib/hidden/items.ts`).
 enum HiddenSection: String, Codable, CaseIterable {
-    case names, sunan, qawl, shaytan
+    case names, sunan, qawl, shaytan, nida
 
     /// How the admin page names the kind.
     var label: String {
@@ -12,6 +12,7 @@ enum HiddenSection: String, Codable, CaseIterable {
         case .sunan: return "سنّة"
         case .qawl: return "قول"
         case .shaytan: return "آية أو حديث من «الشيطان»"
+        case .nida: return "عبادة من «نداء الإيمان»"
         }
     }
 
@@ -50,6 +51,8 @@ final class HiddenStore {
     private(set) var sunan: Set<String> = []
     private(set) var qawl: Set<String> = []
     private(set) var shaytan: Set<String> = []
+    /// «نداء الإيمان»: act / caution keys ("n-" + 10 hex) of Resources/Nida/nida.json
+    private(set) var nida: Set<String> = []
     /// Names that have at least one hidden position (so untouched names are passed through as they are).
     private(set) var namesWithHidden: Set<Int> = []
     /// From `/api/app/v1/me/role`; false when signed out. Admin controls show only when true.
@@ -68,12 +71,14 @@ final class HiddenStore {
         var qawl: [String]
         /// Absent from lists saved before the section existed.
         var shaytan: [String]
+        var nida: [String]
 
-        init(names: [String], sunan: [String], qawl: [String], shaytan: [String]) {
+        init(names: [String], sunan: [String], qawl: [String], shaytan: [String], nida: [String]) {
             self.names = names
             self.sunan = sunan
             self.qawl = qawl
             self.shaytan = shaytan
+            self.nida = nida
         }
 
         init(from decoder: Decoder) throws {
@@ -82,6 +87,7 @@ final class HiddenStore {
             sunan = try c.decode([String].self, forKey: .sunan)
             qawl = try c.decodeIfPresent([String].self, forKey: .qawl) ?? []
             shaytan = try c.decodeIfPresent([String].self, forKey: .shaytan) ?? []
+            nida = try c.decodeIfPresent([String].self, forKey: .nida) ?? []
         }
     }
 
@@ -100,6 +106,7 @@ final class HiddenStore {
         case .sunan: return sunan.contains(key)
         case .qawl: return qawl.contains(key)
         case .shaytan: return shaytan.contains(key)
+        case .nida: return nida.contains(key)
         }
     }
 
@@ -113,6 +120,7 @@ final class HiddenStore {
         case .sunan: return sunan.count
         case .qawl: return qawl.count
         case .shaytan: return shaytan.count
+        case .nida: return nida.count
         }
     }
 
@@ -138,6 +146,7 @@ final class HiddenStore {
     func conceals(sunnah fp: String) -> Bool { !isSuperAdmin && isHidden(sunnah: fp) }
     func conceals(saying fp: String) -> Bool { !isSuperAdmin && isHidden(saying: fp) }
     func conceals(shaytan fp: String) -> Bool { !isSuperAdmin && isHidden(shaytan: fp) }
+    func conceals(nida key: String) -> Bool { !isSuperAdmin && nida.contains(key) }
     func conceals(_ k: SavedKey) -> Bool { !isSuperAdmin && isHidden(k) }
 
     // MARK: loading
@@ -193,7 +202,7 @@ final class HiddenStore {
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
         guard let (_, resp) = try? await URLSession.shared.data(for: req),
               (resp as? HTTPURLResponse)?.statusCode == 200 else { return false }
-        var l = Lists(names: Array(names), sunan: Array(sunan), qawl: Array(qawl), shaytan: Array(shaytan))
+        var l = Lists(names: Array(names), sunan: Array(sunan), qawl: Array(qawl), shaytan: Array(shaytan), nida: Array(nida))
         func edit(_ a: inout [String]) {
             a.removeAll { $0 == key }
             if hidden { a.append(key) }
@@ -203,6 +212,7 @@ final class HiddenStore {
         case .sunan: edit(&l.sunan)
         case .qawl: edit(&l.qawl)
         case .shaytan: edit(&l.shaytan)
+        case .nida: edit(&l.nida)
         }
         apply(l)
         if let d = try? JSONEncoder().encode(l) { UserDefaults.standard.set(d, forKey: Self.cacheKey) }
@@ -239,6 +249,7 @@ final class HiddenStore {
         sunan = Set(l.sunan)
         qawl = Set(l.qawl)
         shaytan = Set(l.shaytan)
+        nida = Set(l.nida)
         namesWithHidden = Set(l.names.compactMap { k in k.split(separator: ":").first.flatMap { Int($0) } })
     }
 }

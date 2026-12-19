@@ -112,6 +112,13 @@
 94-shaytan-names|-onboarded YES -route shnames|20
 98b-shaytan-all-search|-onboarded YES -route shallq|25
 99b-shaytan-ask-answer|-onboarded YES -route shask2|25
+A0-nida|-onboarded YES -route nida|8
+A1-nida-seasons|-onboarded YES -route nidaseasons|10
+A2-nida-call|-onboarded YES -route nidacall|8
+A3-nida-call-acts|-onboarded YES -route nidacallacts|10
+A4-nida-sound|-onboarded YES -route nidasound|10
+A5-nida-fajr|-onboarded YES -route nidafajr|8
+A6-nida-place|-onboarded YES -route nidaplace|8
 L02-home|-onboarded YES -route home -landscape YES
 L12-name20|-onboarded YES -route name20 -landscape YES
 L32-sunan-state|-onboarded YES -route sstate -landscape YES
@@ -119,6 +126,7 @@ L80-qawl|-onboarded YES -route qawl -landscape YES|15
 L82-qawl-state|-onboarded YES -route qstate -landscape YES|20
 L90-shaytan|-onboarded YES -route shaytan -landscape YES|15
 L92-shaytan-axis|-onboarded YES -route shaxis -landscape YES|20
+LA2-nida-call|-onboarded YES -route nidacall -landscape YES|8
 L06-more|-onboarded YES -route more -landscape YES
 L71-listen|-onboarded YES -route listen -landscape YES|6
 L01-onboarding|-onboarded NO -landscape YES

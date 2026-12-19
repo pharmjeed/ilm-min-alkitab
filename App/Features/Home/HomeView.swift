@@ -41,6 +41,11 @@ struct HomeView: View {
                                  accent: t.gold, fill: t.surface, systemIcon: ShaytanText.icon)
                 }
                 .accessibilityIdentifier("home.shaytan")
+                NavigationLink(value: HomeDestination.nida) {
+                    TreasureCard(title: NidaText.title, line: NidaText.lead,
+                                 accent: t.gold, fill: t.surface, systemIcon: NidaText.icon)
+                }
+                .accessibilityIdentifier("home.nida")
                 }   // grid: one column on iPhone, several on a wide iPad
             }
             .padding(16)
@@ -58,6 +63,9 @@ struct HomeView: View {
             case .shaytan: ShaytanHomeView()
             case .sh(let route): ShaytanRouteView(route: route)
             case .hidden(let section): AdminHiddenView(only: section)
+            case .nida: NidaHomeView()
+            case .nidaCall(let id): NidaCallView(id: id)
+            case .nidaSettings: NidaSettingsView()
             }
         }
     }
@@ -76,6 +84,10 @@ enum HomeDestination: Hashable {
     case sh(ShaytanRoute)
     /// A section's list of hidden items — the super admin only (owner 2026-11-30)
     case hidden(HiddenSection)
+    /// «نداء الإيمان» (owner 2026-12-19): its home, a call, the place and times
+    case nida
+    case nidaCall(String)
+    case nidaSettings
 }
 
 extension HomeDestination {
@@ -83,7 +95,7 @@ extension HomeDestination {
         switch self {
         case .names, .n: return .names
         case .sunan, .s: return .sunan
-        case .qawl, .q, .shaytan, .sh, .hidden: return nil
+        case .qawl, .q, .shaytan, .sh, .hidden, .nida, .nidaCall, .nidaSettings: return nil
         }
     }
 }

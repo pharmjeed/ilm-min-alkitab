@@ -26,6 +26,10 @@ targets:
         buildPhase: resources
       - path: Resources/Quran   # quran-plain.json: which ayah a quote is, for the player's recitation
         buildPhase: resources
+      - path: Resources/Nida    # «نداء الإيمان» (owner 2026-12-19): nida.json, from tools/nida/build.py
+        buildPhase: resources
+      - path: Resources/Sounds  # its natural sounds (tools/nida/sounds.py): flat at the bundle root, as UNNotificationSound needs
+        buildPhase: resources
       - path: assets/packs
         type: folder
         buildPhase: resources
@@ -51,6 +55,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSSupportsLiveActivities: true   # «العرض الكبير على شاشة القفل» (owner 2026-11-26)
         UIBackgroundModes: [audio]   # «مشغّل الصوت» goes on with the phone locked (owner 2026-11-27)
+        NSLocationWhenInUseUsageDescription: "لحساب أوقات الصلاة في مكانك لـ«نداء الإيمان»؛ يُقرأ مرة واحدة ويبقى على جهازك."
         NSAlarmKitUsageDescription: "ليرنّ منبّه السنّة في الوقت والأيام التي تختارها."   # «المنبّه» (owner 2026-11-27)
         UILaunchScreen:
           UIColorName: LaunchBackground

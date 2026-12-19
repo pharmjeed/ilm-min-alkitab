@@ -150,6 +150,7 @@ extension HiddenSection {
         case .sunan: return "المخفيات من السنن"
         case .qawl: return "المخفيات من «ماذا أقول؟»"
         case .shaytan: return "المخفيات من «الشيطان (العدو الأوحد)»"
+        case .nida: return "المخفيات من «نداء الإيمان»"
         }
     }
 
@@ -170,6 +171,8 @@ extension HiddenSection {
             return [.qawl, .q(.say(fp: key, stateId: hint))]
         case .shaytan:
             return [.shaytan, .sh(.item(key))]
+        case .nida:
+            return NidaStore.shared.callId(ofKey: key).map { [.nida, .nidaCall($0)] }
         }
     }
 }

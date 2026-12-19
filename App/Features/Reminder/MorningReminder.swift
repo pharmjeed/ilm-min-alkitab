@@ -105,36 +105,64 @@ final class ReminderScheduler {
         return task
     }
 
+    /// iOS keeps 64 pending notifications per app; a few stay free for the buttons' instant ones («اسم آخر»).
+    static let maxPending = 60
+
+    /// One notification to add.
+    private struct Pending {
+        let id: String
+        let title: String
+        let body: String
+        let info: [AnyHashable: Any]
+        let fire: Date
+        let thread: String
+        let category: String?
+        let sound: UNNotificationSound?
+    }
+
     nonisolated private static func apply() async -> Int {
         let center = UNUserNotificationCenter.current()
         let old = await center.pendingNotificationRequests().map(\.identifier)
-            .filter { $0.hasPrefix(MorningReminder.idPrefix) || $0.hasPrefix(EveningReminder.idPrefix) }
+            .filter { $0.hasPrefix(MorningReminder.idPrefix) || $0.hasPrefix(EveningReminder.idPrefix) || $0.hasPrefix(NidaReminder.idPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: old)
         let status = await center.notificationSettings().authorizationStatus
         guard MorningReminder.allowed(status) else { return 0 }
-        var n = 0
-        func add(_ id: String, _ title: String, _ body: String, _ info: [AnyHashable: Any], _ fire: Date, _ thread: String) async {
-            let content = UNMutableNotificationContent()
-            content.title = title
-            content.body = body
-            content.sound = .default
-            content.threadIdentifier = thread
-            content.userInfo = info
-            // its buttons: «اسم آخر» on a name, «تمّت» and «سنّة أخرى» on a sunnah
-            content.categoryIdentifier = thread == "evening" ? NotificationActions.sunnahCategory : NotificationActions.nameCategory
-            let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
-            let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
-            do {
-                try await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
-                n += 1
-            } catch {}
-        }
-        // 30 mornings + 30 evenings stay under iOS's 64 pending notifications
+        // every reminder of every kind, then the earliest `maxPending` of them (the calls of «نداء الإيمان» can be
+        // several a day; the morning and evening ones are planned 30 days ahead and simply wait their turn)
+        var all: [Pending] = []
         if MorningReminder.enabled {
-            for p in MorningReminder.plan() { await add(p.id, p.title, p.body, p.userInfo, p.fire, "morning") }
+            for p in MorningReminder.plan() {
+                all.append(Pending(id: p.id, title: p.title, body: p.body, info: p.userInfo, fire: p.fire, thread: "morning",
+                                   category: NotificationActions.nameCategory, sound: .default))
+            }
         }
         if EveningReminder.enabled {
-            for p in EveningReminder.plan() { await add(p.id, p.title, p.body, p.userInfo, p.fire, "evening") }
+            for p in EveningReminder.plan() {
+                all.append(Pending(id: p.id, title: p.title, body: p.body, info: p.userInfo, fire: p.fire, thread: "evening",
+                                   category: NotificationActions.sunnahCategory, sound: .default))
+            }
+        }
+        for p in NidaReminder.plan() {
+            all.append(Pending(id: p.id, title: p.title, body: NidaReminder.body(p.call), info: p.userInfo, fire: p.fire,
+                               thread: "nida-" + p.call.id, category: nil, sound: NidaReminder.sound(p.setting)))
+        }
+        all.sort { $0.fire < $1.fire }
+        var n = 0
+        for p in all.prefix(maxPending) {
+            let content = UNMutableNotificationContent()
+            content.title = p.title
+            content.body = p.body
+            if let sound = p.sound { content.sound = sound }   // «إشعار» of «نداء الإيمان»: silent
+            content.threadIdentifier = p.thread
+            content.userInfo = p.info
+            // its buttons: «اسم آخر» on a name, «تمّت» and «سنّة أخرى» on a sunnah
+            if let c = p.category { content.categoryIdentifier = c }
+            let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: p.fire)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+            do {
+                try await center.add(UNNotificationRequest(identifier: p.id, content: content, trigger: trigger))
+                n += 1
+            } catch {}
         }
         return n
     }
@@ -217,6 +245,8 @@ final class NotificationRouter: NSObject, ObservableObject, UNUserNotificationCe
     enum Target: Equatable {
         case name(Int)
         case sunnah(fp: String, stateId: Int)
+        /// A call of «نداء الإيمان»
+        case nida(String)
     }
 
     @Published var pending: Open?
@@ -230,6 +260,7 @@ final class NotificationRouter: NSObject, ObservableObject, UNUserNotificationCe
 
     static func target(_ info: [AnyHashable: Any]) -> Target? {
         if let id = nameId(info) { return .name(id) }
+        if (info["route"] as? String) == "nida", let id = info["call"] as? String { return .nida(id) }
         if (info["route"] as? String) == "sunnah", let fp = info["fp"] as? String, let st = int(info["stateId"]) {
             return .sunnah(fp: fp, stateId: st)
         }

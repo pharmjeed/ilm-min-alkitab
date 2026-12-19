@@ -115,6 +115,7 @@ struct MainTabView: View {
             switch open.target {
             case .name(let id): nav.openName(id)
             case .sunnah(let fp, let stateId): nav.openSunnah(fp: fp, stateId: stateId)
+            case .nida(let id): nav.openPath([.nida, .nidaCall(id)])
             }
             DispatchQueue.main.async { router.pending = nil }
         }
@@ -283,6 +284,11 @@ enum Route {
         case "shallq": return [.shaytan, .sh(.all(query: "الصلاة"))]
         case "shask": return [.shaytan, .sh(.ask())]
         case "shask2": return [.shaytan, .sh(.ask(question: "تأتيني وسوسة في الصلاة"))]
+        // «نداء الإيمان» (ci/routes.txt `nida…`)
+        case "nida", "nidaseasons": return [.nida]
+        case "nidacall", "nidacallacts", "nidasound": return [.nida, .nidaCall("sabah")]
+        case "nidafajr": return [.nida, .nidaCall("fajr")]
+        case "nidaplace": return [.nida, .nidaSettings]
         default: return arg.hasPrefix("namesintro") || arg.hasPrefix("bismintro") ? [.names] : []  // a journey over the names home
         }
     }
