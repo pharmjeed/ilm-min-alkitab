@@ -27,6 +27,12 @@ enum NidaText {
         return n <= 10 ? "\(n) دقائق" : "\(n) دقيقة"
     }
 
+    /// «بـ30 دقيقة» · «بساعة» (the joining mark only before a digit)
+    static func by(_ m: Int) -> String {
+        let w = minutes(m)
+        return (w.first?.isNumber == true ? "بـ" : "ب") + w
+    }
+
     /// «عند أذان الفجر» · «بعد الفجر بـ30 دقيقة» · «قبل الظهر بساعة» · «وقت نومك (10:30 م)».
     static func moment(_ r: NidaRule, shift: Int, bedtime: Int = NidaSettings.bedtime, waking: Int = NidaSettings.waking) -> String {
         let m = r.offset + shift
@@ -38,13 +44,13 @@ enum NidaText {
             return "\(what) (\(clock(total / 60, total % 60)))"
         case .lastThird:
             if m == 0 { return "أول الثلث الأخير من الليل" }
-            return m > 0 ? "بعد دخول الثلث الأخير من الليل بـ\(minutes(m))" : "قبل الثلث الأخير من الليل بـ\(minutes(m))"
+            return m > 0 ? "بعد دخول الثلث الأخير من الليل \(by(m))" : "قبل الثلث الأخير من الليل \(by(m))"
         case .sunrise:
             if m == 0 { return "عند الشروق" }
-            return m > 0 ? "بعد الشروق بـ\(minutes(m))" : "قبل الشروق بـ\(minutes(m))"
+            return m > 0 ? "بعد الشروق \(by(m))" : "قبل الشروق \(by(m))"
         default:
             if m == 0 { return "عند أذان \(r.anchor.label)" }
-            return m > 0 ? "بعد \(r.anchor.label) بـ\(minutes(m))" : "قبل \(r.anchor.label) بـ\(minutes(m))"
+            return m > 0 ? "بعد \(r.anchor.label) \(by(m))" : "قبل \(r.anchor.label) \(by(m))"
         }
     }
 

@@ -593,7 +593,7 @@ private struct NidaEvidenceView: View {
         let t = Theme(scheme)
         let long = e.text.count > Self.foldAt
         VStack(alignment: .leading, spacing: 6) {
-            Text("«\(e.text)»")
+            Text("\u{200F}«\(e.text)»")   // right-to-left mark: the paragraph starts with «, a neutral sign
                 .font(AppFont.amiri(19)).foregroundStyle(t.cream).lineSpacing(9)
                 .lineLimit(long && !full ? 6 : nil)
                 .frame(maxWidth: .infinity, alignment: .leading)
